@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Platform Belajar XR - 3D Sketch & AI Tutor</title>
+  <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+  <style>
+    body { margin: 0; font-family: sans-serif; }
+    #hud {
+      position: fixed; top: 12px; left: 12px; z-index: 999;
+      background: rgba(15, 23, 42, 0.85); color: #fff;
+      padding: 12px 16px; border-radius: 10px; max-width: 340px;
+      font-size: 13px; line-height: 1.4;
+    }
+    #hud button {
+      margin-top: 8px; padding: 6px 12px; border: none; border-radius: 6px;
+      background: #38bdf8; color: #0f172a; font-weight: bold; cursor: pointer;
+    }
+    #ai-box { display: none; margin-top: 10px; border-top: 1px solid #334155; padding-top: 8px; }
+    #ai-box input { width: 72%; padding: 5px; border-radius: 4px; border: none; }
+    #ai-log { margin-top: 8px; max-height: 110px; overflow-y: auto; font-size: 12px; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+
+  <!-- UI Overlay (Untuk Mode Browser Laptop) -->
+  <div id="hud">
+    <b>Platform Belajar XR (3D Sketch)</b><br>
+    • <b>Laptop:</b> WASD Gerak | Tahan <b>Spasi</b> Gambar | Klik 3D Board<br>
+    • <b>VR Headset:</b> Analog Jalan | Tahan <b>Grip</b> (atau <b>Trigger</b> di ruang kosong) Gambar | <b>Trigger</b> Klik UI | <b>A/B</b> Hapus<br>
+    <button onclick="bukaAI()">🤖 Panggil AI Tutor</button>
+    <button onclick="hapusCoretan()" style="background:#f87171;">Hapus Coretan</button>
+    <button onclick="bukaModulModal()" style="background:#10b981; color:#fff;">📘 Modul Penjumlahan</button>
+
+    <div id="ai-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+        <div id="ai-subtitle" style="color:#38bdf8; font-weight:bold;">AI: "Mau nanya apa?"</div>
+        <button id="tts-toggle" onclick="toggleTTS()" style="margin-top:0; padding:3px 8px; font-size:11px; background:#334155; color:#f8fafc;">🔊 TTS: ON</button>
+      </div>
+      <input type="text" id="pertanyaan" placeholder="Ketik pertanyaan soal...">
+      <button onclick="kirimTanya()">Kirim</button>
+      <div id="ai-log"><b>Log Percakapan:</b><br></div>
+    </div>
+  </div>
+
+  <!-- SCENE WEBXR -->
+  <a-scene background="color: #1e293b" cursor="rayOrigin: mouse" raycaster="objects: .clickable">
+    <a-light type="ambient" color="#ffffff" intensity="0.7"></a-light>
+    <a-light type="directional" position="2 4 3" intensity="0.9"></a-light>
+
+    <!-- Lantai -->
+    <a-plane position="0 0 0" rotation="-90 0 0" width="12" height="12" color="#334155"></a-plane>
+
+    <!-- Papan Modul & Soal -->
+    <a-box position="0 1.8 -3" width="3.2" height="1.8" depth="0.08" color="#0f172a">
+      <a-text value="MODUL GEOMETRI & SCRATCHPAD 3D\n\nGambarkan vektor atau coret-coretan hitung\nmenggunakan stylus 3D di depan papan!\n\n[Laptop: Tahan Spasi | VR: Tahan Grip / Trigger | A/B: Hapus]"
+              position="-1.45 0.15 0.06" width="2.9" color="#f8fafc"></a-text>
+    </a-box>
+
+    <!-- Papan Log Chat AI -->
+    <a-box position="2.5 1.8 -2.4" rotation="0 -30 0" width="1.7" height="1.9" depth="0.08" color="#020617">
+      <a-text id="board-log" value="LOG PERCAKAPAN AI:\n-------------------\nBelum ada pertanyaan."
+              position="-0.75 0.72 0.06" baseline="top" width="1.5" color="#38bdf8"></a-text>
+      <a-plane id="vr-ai-speak-btn" class="clickable" position="0 -0.72 0.05" width="1.35" height="0.26" color="#0284c7"
+               onclick="bukaAI()">
+        <a-text value="Panggil / Dengar AI Tutor" align="center" position="0 0 0.02" width="1.55" color="#ffffff"></a-text>
+      </a-plane>
+    </a-box>
+
+    <!-- Papan Interaktif Modul 1: Basic Addition (Full 3D VR + Sync 2D Modal) -->
+    <a-box id="vr-addition-board" position="-2.45 1.65 -2.2" rotation="0 28 0" width="2.4" height="2.2" depth="0.08" color="#0f172a">
+      <!-- Header -->
+      <a-text value="MODUL 1: BASIC ADDITION" position="-1.08 0.94 0.06" width="2.1" color="#34d399"></a-text>
+      <a-text id="vr-progress-text" value="Step 1/2: Lesson (50%)" position="0.25 0.94 0.06" width="1.5" color="#94a3b8"></a-text>
+
+      <!-- Tab Buttons -->
+      <a-plane id="vr-tab-lesson" class="clickable" position="-0.56 0.72 0.05" width="1.02" height="0.2" color="#2563eb" onclick="switchAddTab('lesson')">
+        <a-text value="1. Lesson" align="center" position="0 0 0.02" width="1.6" color="#ffffff"></a-text>
+      </a-plane>
+      <a-plane id="vr-tab-quiz" class="clickable" position="0.56 0.72 0.05" width="1.02" height="0.2" color="#334155" onclick="switchAddTab('quiz')">
+        <a-text value="2. Quick Check" align="center" position="0 0 0.02" width="1.6" color="#e2e8f0"></a-text>
+      </a-plane>
+
+      <!-- VR PANEL 1: LESSON -->
+      <a-entity id="vr-panel-lesson" visible="true">
+        <a-text value="Addition combines numbers to find the total.\n(+) Plus: put together    (=) Equals: final total"
+                position="-1.06 0.45 0.06" width="2.1" color="#e2e8f0"></a-text>
+
+        <!-- Stage Box -->
+        <a-plane position="0 0.03 0.05" width="2.12" height="0.58" color="#1e293b">
+          <!-- Separate 3D Apples -->
+          <a-entity id="vr-apples-separate" visible="true">
+            <a-entity position="-0.45 0.06 0.06">
+              <a-sphere radius="0.09" color="#ef4444"></a-sphere>
+              <a-box position="0 0.1 0" width="0.02" height="0.05" depth="0.02" color="#854d0e"></a-box>
+              <a-box position="0.03 0.11 0" rotation="0 0 -25" width="0.05" height="0.02" depth="0.01" color="#22c55e"></a-box>
+            </a-entity>
+            <a-text value="+" align="center" position="0 0.06 0.06" width="2.8" color="#38bdf8"></a-text>
+            <a-entity position="0.45 0.06 0.06">
+              <a-sphere radius="0.09" color="#ef4444"></a-sphere>
+              <a-box position="0 0.1 0" width="0.02" height="0.05" depth="0.02" color="#854d0e"></a-box>
+              <a-box position="0.03 0.11 0" rotation="0 0 -25" width="0.05" height="0.02" depth="0.01" color="#22c55e"></a-box>
+            </a-entity>
+          </a-entity>
+
+          <!-- Combined 3D Apples -->
+          <a-entity id="vr-apples-combined" visible="false">
+            <a-plane position="0 0.06 0.03" width="0.72" height="0.28" color="#065f46"></a-plane>
+            <a-entity position="-0.15 0.06 0.07">
+              <a-sphere radius="0.09" color="#ef4444"></a-sphere>
+              <a-box position="0 0.1 0" width="0.02" height="0.05" depth="0.02" color="#854d0e"></a-box>
+              <a-box position="0.03 0.11 0" rotation="0 0 -25" width="0.05" height="0.02" depth="0.01" color="#22c55e"></a-box>
+            </a-entity>
+            <a-entity position="0.15 0.06 0.07">
+              <a-sphere radius="0.09" color="#ef4444"></a-sphere>
+              <a-box position="0 0.1 0" width="0.02" height="0.05" depth="0.02" color="#854d0e"></a-box>
+              <a-box position="0.03 0.11 0" rotation="0 0 -25" width="0.05" height="0.02" depth="0.01" color="#22c55e"></a-box>
+            </a-entity>
+          </a-entity>
+
+          <a-text id="vr-apple-caption" value="1 apple + 1 apple = ?" align="center" position="0 -0.18 0.06" width="1.9" color="#93c5fd"></a-text>
+        </a-plane>
+
+        <!-- Lesson Action Buttons -->
+        <a-plane id="vr-combine-btn" class="clickable" position="0 -0.43 0.05" width="1.35" height="0.22" color="#334155" onclick="toggleApples()">
+          <a-text id="vr-combine-btn-text" value="Combine Apples" align="center" position="0 0 0.02" width="1.6" color="#ffffff"></a-text>
+        </a-plane>
+        <a-plane id="vr-next-quiz-btn" class="clickable" position="0 -0.74 0.05" width="2.1" height="0.24" color="#2563eb" onclick="switchAddTab('quiz')">
+          <a-text value="Continue to Quick Check ->" align="center" position="0 0 0.02" width="1.75" color="#ffffff"></a-text>
+        </a-plane>
+      </a-entity>
+
+      <!-- VR PANEL 2: QUICK CHECK QUIZ -->
+      <a-entity id="vr-panel-quiz" visible="false">
+        <a-text value="What is 1 + 1?" position="-1.06 0.48 0.06" width="2.4" color="#ffffff"></a-text>
+
+        <!-- Hint Button & Text -->
+        <a-plane id="vr-hint-btn" position="0.72 0.48 0.05" width="0.68" height="0.18" color="#92400e" onclick="toggleAddHint()">
+          <a-text value="Show Hint" align="center" position="0 0 0.02" width="1.35" color="#fef3c7"></a-text>
+        </a-plane>
+        <a-text id="vr-hint-text" visible="false" value="Hint: Count 1 apple + 1 more apple together."
+                position="-1.06 0.31 0.06" width="1.95" color="#fde68a"></a-text>
+
+        <!-- 2x2 Options -->
+        <a-plane id="vr-opt-0" position="-0.55 0.08 0.05" width="1.0" height="0.22" color="#1e293b" onclick="selectAddOption(0)">
+          <a-text value="A)  0" align="center" position="0 0 0.02" width="1.75" color="#f8fafc"></a-text>
+        </a-plane>
+        <a-plane id="vr-opt-1" position="0.55 0.08 0.05" width="1.0" height="0.22" color="#1e293b" onclick="selectAddOption(1)">
+          <a-text value="B)  1" align="center" position="0 0 0.02" width="1.75" color="#f8fafc"></a-text>
+        </a-plane>
+        <a-plane id="vr-opt-2" position="-0.55 -0.18 0.05" width="1.0" height="0.22" color="#1e293b" onclick="selectAddOption(2)">
+          <a-text value="C)  2" align="center" position="0 0 0.02" width="1.75" color="#f8fafc"></a-text>
+        </a-plane>
+        <a-plane id="vr-opt-3" position="0.55 -0.18 0.05" width="1.0" height="0.22" color="#1e293b" onclick="selectAddOption(3)">
+          <a-text value="D)  11" align="center" position="0 0 0.02" width="1.75" color="#f8fafc"></a-text>
+        </a-plane>
+
+        <!-- Feedback Text -->
+        <a-text id="vr-feedback-text" value="Select an option, then press Check Answer."
+                position="-1.06 -0.44 0.06" width="1.95" color="#94a3b8"></a-text>
+
+        <!-- Check & Restart Buttons -->
+        <a-plane id="vr-submit-btn" position="-0.36 -0.76 0.05" width="1.36" height="0.24" color="#10b981" onclick="submitAddQuiz()">
+          <a-text value="Check Answer" align="center" position="0 0 0.02" width="1.65" color="#ffffff"></a-text>
+        </a-plane>
+        <a-plane id="vr-restart-btn" position="0.72 -0.76 0.05" width="0.68" height="0.24" color="#475569" onclick="resetAddModule()">
+          <a-text value="Restart" align="center" position="0 0 0.02" width="1.45" color="#ffffff"></a-text>
+        </a-plane>
+      </a-entity>
+    </a-box>
+
+    <!-- 1. PAJANGAN ASET HASIL SCAN (SPIDOL) -->
+    <a-entity id="scanned-marker" position="-0.7 1.3 -1.8" rotation="20 30 -15">
+      <a-gltf-model src="scan_fitted.glb" scale="1 1 1"></a-gltf-model>
+      <a-text value="Scanned Marker (Real)" position="0 0.25 0" align="center" width="1.5" color="#a7f3d0"></a-text>
+    </a-entity>
+
+    <!-- 2. PAJANGAN ASET HASIL GENERATE AI -->
+    <a-entity id="generated-prop" position="0.8 1.4 -1.8" rotation="0 -25 0">
+      <a-gltf-model src="gen_fitted.glb" scale="6 6 6"></a-gltf-model>
+      <a-text id="vr-subtitle" value="AI Stylus Prop (Generated)" position="0 0.35 0" align="center" width="1.6" color="#bae6fd"></a-text>
+    </a-entity>
+
+    <!-- Wadah Garis 3D Sketch -->
+    <a-entity id="sketch-container"></a-entity>
+
+    <!-- PLAYER RIG (Mendukung Laptop & VR Headset sekaligus) -->
+    <a-entity id="rig" position="0 0 0.5">
+      <!-- Kamera -->
+      <a-camera id="cam" position="0 1.6 0" look-controls wasd-controls>
+        <!-- Visual crosshair ringan (klik mouse langsung ditangani oleh scene cursor="rayOrigin: mouse") -->
+        <a-ring position="0 0 -1" radius-inner="0.003" radius-outer="0.006" color="#38bdf8" opacity="0.55"></a-ring>
+
+        <!-- Stylus Mode Laptop (Muncul saat Spasi ditekan) -->
+        <a-entity id="hand-pen-desktop" position="0.3 -0.25 -0.6" rotation="180 0 0" visible="false">
+          <a-gltf-model src="gen_fitted.glb" scale="1 1 1"></a-gltf-model>
+          <a-entity id="pen-tip-desktop" position="0 0 0.1"></a-entity>
+        </a-entity>
+      </a-camera>
+
+      <!-- VR Controller Kiri (Laser Pointer + Jalan pakai Thumbstick + X untuk AI) -->
+      <a-entity id="left-hand" laser-controls="hand: left" raycaster="objects: .clickable; far: 8" line="color: #94a3b8; opacity: 0.55" thumbstick-locomotion="rig: #rig; speed: 2.5"></a-entity>
+
+      <!-- VR Controller Kanan (Laser Pointer + Grip/Trigger Gambar + A/B Hapus) -->
+      <a-entity id="right-hand" laser-controls="hand: right" raycaster="objects: .clickable; far: 8" line="color: #38bdf8; opacity: 0.85" thumbstick-locomotion="rig: #rig; speed: 2.5">
+        <a-entity id="hand-pen-vr" position="0 -0.02 -0.08" rotation="-90 0 0" visible="true">
+          <a-gltf-model src="gen_fitted.glb" scale="1 1 1"></a-gltf-model>
+          <a-entity id="pen-tip-vr" position="0 0 0.1"></a-entity>
+        </a-entity>
+      </a-entity>
+
+    </a-entity>
+  </a-scene>
+
+  <script>
+    // Unlock Audio & TTS pada interaksi pertama (Penting untuk Browser Quest / Pico)
+    let audioUnlocked = false;
+    let cachedVoices = [];
+    function loadVoices() {
+      if ('speechSynthesis' in window) {
+        cachedVoices = window.speechSynthesis.getVoices() || [];
+      }
+    }
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function unlockAudio() {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === 'suspended') ctx.resume();
+      } catch (e) {}
+      loadVoices();
+    }
+    window.addEventListener('pointerdown', unlockAudio, { once: true });
+
+    // Komponen Jalan pakai Analog Thumbstick VR (Fixed arah forward/strafe & deadzone)
+    AFRAME.registerComponent('thumbstick-locomotion', {
+      schema: { rig: { type: 'selector' }, speed: { default: 2.5 } },
+      init: function () {
+        this.axis = [0, 0];
+        this.forward = new THREE.Vector3();
+        this.right = new THREE.Vector3();
+        this.up = new THREE.Vector3(0, 1, 0);
+        this.el.addEventListener('thumbstickmoved', (evt) => {
+          this.axis = [evt.detail.x || 0, evt.detail.y || 0];
+        });
+      },
+      tick: function (time, delta) {
+        const x = Math.abs(this.axis[0]) > 0.12 ? this.axis[0] : 0;
+        const y = Math.abs(this.axis[1]) > 0.12 ? this.axis[1] : 0;
+        if (!x && !y) return;
+
+        const dt = delta / 1000;
+        const activeCam = this.el.sceneEl && this.el.sceneEl.camera;
+        if (!activeCam) return;
+
+        // PerspectiveCamera.getWorldDirection mengarah tepat ke depan pandangan (-Z)
+        activeCam.getWorldDirection(this.forward);
+        this.forward.y = 0;
+        if (this.forward.lengthSq() < 1e-6) return;
+        this.forward.normalize();
+
+        // Cross product (forward x up) menghasilkan vektor tepat ke kanan (+X)
+        this.right.crossVectors(this.forward, this.up).normalize();
+
+        const rigObj = this.data.rig.object3D;
+        // WebXR thumbstick: dorong ke atas/depan bernilai y negatif (-1), kanan bernilai x positif (+1)
+        rigObj.position.addScaledVector(this.forward, -y * this.data.speed * dt);
+        rigObj.position.addScaledVector(this.right, x * this.data.speed * dt);
+      }
+    });
+
+    let drawMode = null; // 'desktop' atau 'vr'
+    let lastPos = null;
+    const container = document.getElementById('sketch-container');
+    const handPenDesktop = document.getElementById('hand-pen-desktop');
+    const tipDesktop = document.getElementById('pen-tip-desktop');
+    const tipVR = document.getElementById('pen-tip-vr');
+    const leftHand = document.getElementById('left-hand');
+    const rightHand = document.getElementById('right-hand');
+
+    // 1. Kontrol Laptop (Spasi untuk gambar, diabaikan saat mengetik di input chat)
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        drawMode = 'desktop';
+        handPenDesktop.setAttribute('visible', 'true');
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') {
+        drawMode = null;
+        lastPos = null;
+        handPenDesktop.setAttribute('visible', 'false');
+      }
+    });
+
+    // 2. Kontrol VR Controller (Grip = Gambar bebas, Trigger = Klik UI / Gambar jika ruang kosong, A/B = Hapus, X = AI)
+    rightHand.addEventListener('gripdown', () => {
+      unlockAudio();
+      drawMode = 'vr';
+    });
+    rightHand.addEventListener('gripup', () => {
+      if (drawMode === 'vr') { drawMode = null; lastPos = null; }
+    });
+    rightHand.addEventListener('triggerdown', () => {
+      unlockAudio();
+      const ray = rightHand.components && rightHand.components.raycaster;
+      if (ray && ray.intersectedEls && ray.intersectedEls.length > 0) {
+        // Sedang menunjuk tombol 3D UI: biarkan laser-controls melakukan klik tanpa mencoret
+        return;
+      }
+      drawMode = 'vr';
+    });
+    rightHand.addEventListener('triggerup', () => {
+      if (drawMode === 'vr') { drawMode = null; lastPos = null; }
+    });
+    rightHand.addEventListener('abuttondown', hapusCoretan);
+    rightHand.addEventListener('bbuttondown', hapusCoretan);
+
+    if (leftHand) {
+      leftHand.addEventListener('triggerdown', unlockAudio);
+      leftHand.addEventListener('xbuttondown', () => {
+        unlockAudio();
+        bukaAI();
+      });
+    }
+
+    // Loop Menggambar 3D
+    setInterval(() => {
+      if (!drawMode) return;
+      const tipPos = new THREE.Vector3();
+      if (drawMode === 'desktop') {
+        tipDesktop.object3D.getWorldPosition(tipPos);
+      } else if (drawMode === 'vr') {
+        tipVR.object3D.getWorldPosition(tipPos);
+      }
+
+      if (lastPos && lastPos.distanceTo(tipPos) > 0.015) {
+        const line = document.createElement('a-entity');
+        line.setAttribute('line', {
+          start: `${lastPos.x} ${lastPos.y} ${lastPos.z}`,
+          end: `${tipPos.x} ${tipPos.y} ${tipPos.z}`,
+          color: '#38bdf8'
+        });
+        container.appendChild(line);
+      }
+      lastPos = tipPos.clone();
+    }, 20);
+
+    function hapusCoretan() { container.innerHTML = ''; }
+
+    // Fitur Simulasi AI Chat, Log & TTS
+    let logText = "LOG PERCAKAPAN AI:\n-------------------\n";
+    let ttsEnabled = true;
+
+    function speakAI(text) {
+      if (!ttsEnabled) return;
+      if (!('speechSynthesis' in window)) {
+        const sub = document.getElementById('ai-subtitle');
+        if (sub) sub.innerText += ' (TTS tidak didukung browser ini)';
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        if (!cachedVoices.length) loadVoices();
+        const idVoice = cachedVoices.find(v => v.lang && v.lang.toLowerCase().startsWith('id'));
+        if (idVoice) {
+          utterance.voice = idVoice;
+          utterance.lang = idVoice.lang;
+        } else {
+          // Fallback jika headset VR belum menginstal voice pack Bahasa Indonesia
+          utterance.lang = 'id-ID';
+        }
+        utterance.rate = 1.0;
+        utterance.pitch = 1.0;
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {}
+    }
+
+    function toggleTTS() {
+      ttsEnabled = !ttsEnabled;
+      const btn = document.getElementById('tts-toggle');
+      if (btn) {
+        btn.innerText = ttsEnabled ? '🔊 TTS: ON' : '🔇 TTS: OFF';
+        btn.style.background = ttsEnabled ? '#334155' : '#7f1d1d';
+      }
+      if (!ttsEnabled && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function bukaAI() {
+      unlockAudio();
+      document.getElementById('ai-box').style.display = 'block';
+      document.getElementById('vr-subtitle').setAttribute('value', 'AI: "Mau nanya apa?"');
+      speakAI('Mau nanya apa?');
+    }
+
+    function kirimTanya() {
+      unlockAudio();
+      const input = document.getElementById('pertanyaan');
+      const q = input.value.trim();
+      if (!q) return;
+      const jawaban = "Vektor normal tegak lurus terhadap bidang datar.";
+      document.getElementById('ai-subtitle').innerText = `AI: "${jawaban}"`;
+      document.getElementById('vr-subtitle').setAttribute('value', `AI: "${jawaban}"`);
+      document.getElementById('ai-log').innerHTML += `<div><b>Kamu:</b> ${q}<br><b>AI:</b> ${jawaban}</div><hr>`;
+      logText += `Q: ${q}\nA: ${jawaban}\n\n`;
+      document.getElementById('board-log').setAttribute('value', logText);
+      input.value = '';
+      speakAI(jawaban);
+    }
+  </script>
+
+  <!-- ===================================================================== -->
+  <!-- MODUL INTERAKTIF: BASIC ADDITION (LESSON + QUICK CHECK)               -->
+  <!-- ===================================================================== -->
+  <style>
+    #addition-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    #addition-modal-backdrop.open {
+      display: flex;
+    }
+    .add-card {
+      background: #ffffff;
+      color: #0f172a;
+      width: 100%;
+      max-width: 580px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+      border: 1px solid #e2e8f0;
+      padding: 24px;
+      position: relative;
+      animation: addPopIn 0.22s ease-out;
+    }
+    @keyframes addPopIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .add-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .add-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #2563eb;
+      background: #eff6ff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .add-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .add-close-btn {
+      background: #f1f5f9;
+      border: none;
+      color: #475569;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+    .add-close-btn:hover { background: #e2e8f0; color: #0f172a; }
+    .add-progress-wrap {
+      margin-bottom: 16px;
+    }
+    .add-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+    .add-progress-track {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .add-progress-fill {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, #2563eb, #10b981);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+    .add-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+    .add-tab {
+      border: none;
+      background: transparent;
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .add-tab.active {
+      background: #ffffff;
+      color: #2563eb;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .add-panel { display: none; }
+    .add-panel.active { display: block; }
+    .add-desc {
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: #334155;
+      margin: 0 0 14px;
+    }
+    .add-symbols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .add-sym-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .add-sym-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .add-sym-text { font-size: 12.5px; color: #475569; line-height: 1.35; }
+    .add-sym-text strong { display: block; color: #0f172a; font-size: 13.5px; }
+    .add-stage {
+      background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+      border: 1.5px dashed #93c5fd;
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .add-apples-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      min-height: 68px;
+      font-size: 24px;
+      font-weight: 800;
+      color: #1e293b;
+      margin-bottom: 10px;
+    }
+    .apple-group {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 10px 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+      transition: transform 0.3s ease, background 0.3s ease;
+    }
+    .apple-group.combined {
+      background: #ecfdf5;
+      border-color: #6ee7b7;
+      transform: scale(1.06);
+    }
+    .add-eq-caption {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e40af;
+      margin-bottom: 12px;
+    }
+    .add-btn-primary {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 12px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .add-btn-primary:hover { background: #1d4ed8; }
+    .add-btn-primary:active { transform: scale(0.99); }
+    .add-btn-secondary {
+      padding: 8px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .add-btn-secondary:hover { background: #f1f5f9; }
+    .quiz-q-box {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 14px;
+    }
+    .quiz-options {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .quiz-opt {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 2px solid #e2e8f0;
+      background: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      color: #1e293b;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .quiz-opt:hover { border-color: #93c5fd; background: #f8fafc; }
+    .quiz-opt.selected { border-color: #2563eb; background: #eff6ff; }
+    .quiz-opt.correct { border-color: #10b981; background: #ecfdf5; color: #065f46; }
+    .quiz-opt.wrong { border-color: #ef4444; background: #fef2f2; color: #991b1b; }
+    .quiz-key {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .quiz-opt.selected .quiz-key { background: #2563eb; color: #ffffff; }
+    .quiz-opt.correct .quiz-key { background: #10b981; color: #ffffff; }
+    .quiz-opt.wrong .quiz-key { background: #ef4444; color: #ffffff; }
+    .quiz-hint-drawer {
+      display: none;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .quiz-feedback {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+    .quiz-feedback.correct {
+      display: block;
+      background: #ecfdf5;
+      border: 1px solid #6ee7b7;
+      color: #065f46;
+    }
+    .quiz-feedback.wrong {
+      display: block;
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+    }
+    .add-complete-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+      border: 1px solid #6ee7b7;
+      text-align: center;
+    }
+  </style>
+
+  <div id="addition-modal-backdrop" onclick="if(event.target===this) tutupModulModal()">
+    <div class="add-card" role="dialog" aria-modal="true" aria-labelledby="add-mod-title">
+      <div class="add-header">
+        <div>
+          <span class="add-badge">Academic Micro-Module</span>
+          <h2 class="add-title" id="add-mod-title">Module 1: Basic Addition</h2>
+        </div>
+        <button class="add-close-btn" onclick="tutupModulModal()" title="Tutup Modul (Esc)">✕</button>
+      </div>
+
+      <div class="add-progress-wrap">
+        <div class="add-progress-meta">
+          <span id="add-progress-label">Step 1 of 2 • Lesson</span>
+          <span id="add-progress-pct">50%</span>
+        </div>
+        <div class="add-progress-track">
+          <div class="add-progress-fill" id="add-progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="add-tabs">
+        <button class="add-tab active" id="tab-lesson" onclick="switchAddTab('lesson')">1. Lesson</button>
+        <button class="add-tab" id="tab-quiz" onclick="switchAddTab('quiz')">2. Quick Check</button>
+      </div>
+
+      <!-- PANEL 1: LESSON -->
+      <div class="add-panel active" id="panel-lesson">
+        <p class="add-desc">
+          <strong>Addition</strong> is the process of combining two or more numbers to find their total amount.
+        </p>
+
+        <div class="add-symbols">
+          <div class="add-sym-box">
+            <div class="add-sym-icon">+</div>
+            <div class="add-sym-text">
+              <strong>Plus Sign</strong>
+              Shows that you are putting numbers together.
+            </div>
+          </div>
+          <div class="add-sym-box">
+            <div class="add-sym-icon">=</div>
+            <div class="add-sym-text">
+              <strong>Equals Sign</strong>
+              Shows the final combined amount.
+            </div>
+          </div>
+        </div>
+
+        <div class="add-stage">
+          <div class="add-apples-row" id="apples-visual">
+            <div class="apple-group" id="apple-left">🍎</div>
+            <span>+</span>
+            <div class="apple-group" id="apple-right">🍎</div>
+          </div>
+          <div class="add-eq-caption" id="apple-caption">1 apple + 1 apple = ?</div>
+          <button class="add-btn-secondary" id="combine-apples-btn" onclick="toggleApples()">Combine Apples</button>
+        </div>
+
+        <button class="add-btn-primary" onclick="switchAddTab('quiz')">Continue to Quick Check →</button>
+      </div>
+
+      <!-- PANEL 2: QUICK CHECK -->
+      <div class="add-panel" id="panel-quiz">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span style="font-size:12px; font-weight:700; color:#64748b;">QUESTION 1 OF 1 (Shortcut: A–D / 1–4)</span>
+          <button class="add-btn-secondary" style="padding:5px 10px; font-size:12px;" onclick="toggleAddHint()">💡 Show Hint</button>
+        </div>
+
+        <div class="quiz-hint-drawer" id="add-hint-drawer">
+          <strong>Hint:</strong> Imagine holding 1 apple in your left hand and 1 apple in your right hand, then count all apples together.
+        </div>
+
+        <div class="quiz-q-box">What is 1 + 1?</div>
+
+        <div class="quiz-options" id="add-quiz-options">
+          <button class="quiz-opt" data-idx="0" onclick="selectAddOption(0)">
+            <span class="quiz-key">A</span>
+            <span>0</span>
+          </button>
+          <button class="quiz-opt" data-idx="1" onclick="selectAddOption(1)">
+            <span class="quiz-key">B</span>
+            <span>1</span>
+          </button>
+          <button class="quiz-opt" data-idx="2" onclick="selectAddOption(2)">
+            <span class="quiz-key">C</span>
+            <span>2</span>
+          </button>
+          <button class="quiz-opt" data-idx="3" onclick="selectAddOption(3)">
+            <span class="quiz-key">D</span>
+            <span>11</span>
+          </button>
+        </div>
+
+        <div class="quiz-feedback" id="add-quiz-feedback"></div>
+
+        <button class="add-btn-primary" id="submit-add-quiz-btn" onclick="submitAddQuiz()">Check Answer (Enter)</button>
+
+        <div class="add-complete-banner" id="add-complete-banner">
+          <div style="font-size:16px; font-weight:800; color:#065f46; margin-bottom:4px;">🎉 Module Complete!</div>
+          <div style="font-size:13px; color:#047857; margin-bottom:10px;">You mastered Basic Addition (1 + 1 = 2).</div>
+          <button class="add-btn-secondary" onclick="resetAddModule()">Restart Module</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let applesCombined = false;
+    let selectedAddIdx = null;
+    let addMastered = false;
+
+    const addRationales = [
+      "0 is the result of subtraction (1 - 1), not combining two items together.",
+      "1 counts only one of the numbers instead of combining both amounts.",
+      "Correct! Combining 1 item with 1 more item gives a total of 2.",
+      "11 places the digits side by side (concatenation) instead of adding their values."
+    ];
+
+    const sfxCorrect = new Audio('audio/confirmation_001.ogg');
+    const sfxWrong = new Audio('audio/error_005.ogg');
+    sfxCorrect.preload = 'auto';
+    sfxWrong.preload = 'auto';
+
+    function playQuizSfx(isCorrect) {
+      const audio = isCorrect ? sfxCorrect : sfxWrong;
+      try {
+        audio.currentTime = 0;
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => playTone(isCorrect ? 659.25 : 220.0, isCorrect ? 0.22 : 0.2));
+        }
+      } catch (e) {
+        playTone(isCorrect ? 659.25 : 220.0, isCorrect ? 0.22 : 0.2);
+      }
+    }
+
+    function playTone(freq, duration = 0.14) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function refreshRaycasters() {
+      ['a-scene', '#left-hand', '#right-hand'].forEach((sel) => {
+        const el = document.querySelector(sel);
+        if (el && el.components && el.components.raycaster) {
+          el.components.raycaster.refreshObjects();
+        }
+      });
+    }
+
+    function setGroupClickable(ids, enabled) {
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (enabled) el.classList.add('clickable');
+        else el.classList.remove('clickable');
+      });
+    }
+
+    const vrLessonBtnIds = ['vr-combine-btn', 'vr-next-quiz-btn'];
+    const vrQuizBtnIds = ['vr-hint-btn', 'vr-opt-0', 'vr-opt-1', 'vr-opt-2', 'vr-opt-3', 'vr-submit-btn', 'vr-restart-btn'];
+
+    function bukaModulModal() {
+      document.getElementById('addition-modal-backdrop').classList.add('open');
+    }
+
+    function tutupModulModal() {
+      document.getElementById('addition-modal-backdrop').classList.remove('open');
+    }
+
+    function switchAddTab(tab) {
+      const isLesson = tab === 'lesson';
+      document.getElementById('tab-lesson').classList.toggle('active', isLesson);
+      document.getElementById('tab-quiz').classList.toggle('active', !isLesson);
+      document.getElementById('panel-lesson').classList.toggle('active', isLesson);
+      document.getElementById('panel-quiz').classList.toggle('active', !isLesson);
+
+      // Sync 3D VR board panels & clickability
+      const vrLesson = document.getElementById('vr-panel-lesson');
+      const vrQuiz = document.getElementById('vr-panel-quiz');
+      const vrTabLesson = document.getElementById('vr-tab-lesson');
+      const vrTabQuiz = document.getElementById('vr-tab-quiz');
+      if (vrLesson && vrQuiz) {
+        vrLesson.setAttribute('visible', isLesson ? 'true' : 'false');
+        vrQuiz.setAttribute('visible', isLesson ? 'false' : 'true');
+        vrTabLesson.setAttribute('color', isLesson ? '#2563eb' : '#334155');
+        vrTabQuiz.setAttribute('color', isLesson ? '#334155' : '#2563eb');
+        setGroupClickable(vrLessonBtnIds, isLesson);
+        setGroupClickable(vrQuizBtnIds, !isLesson);
+        refreshRaycasters();
+      }
+
+      if (!addMastered) {
+        document.getElementById('add-progress-label').innerText =
+          isLesson ? 'Step 1 of 2 • Lesson' : 'Step 2 of 2 • Quick Check';
+        document.getElementById('add-progress-pct').innerText = isLesson ? '50%' : '75%';
+        document.getElementById('add-progress-fill').style.width = isLesson ? '50%' : '75%';
+        const vrProg = document.getElementById('vr-progress-text');
+        if (vrProg) vrProg.setAttribute('value', isLesson ? 'Step 1/2: Lesson (50%)' : 'Step 2/2: Quiz (75%)');
+      }
+    }
+
+    function toggleApples() {
+      applesCombined = !applesCombined;
+      const visual = document.getElementById('apples-visual');
+      const caption = document.getElementById('apple-caption');
+      const btn = document.getElementById('combine-apples-btn');
+
+      const vrSep = document.getElementById('vr-apples-separate');
+      const vrComb = document.getElementById('vr-apples-combined');
+      const vrCap = document.getElementById('vr-apple-caption');
+      const vrBtnTxt = document.getElementById('vr-combine-btn-text');
+
+      if (applesCombined) {
+        visual.innerHTML = '<div class="apple-group combined">🍎 🍎</div>';
+        caption.innerText = '1 apple + 1 apple = 2 apples!';
+        btn.innerText = 'Separate Apples';
+        if (vrSep && vrComb) {
+          vrSep.setAttribute('visible', 'false');
+          vrComb.setAttribute('visible', 'true');
+          vrCap.setAttribute('value', '1 apple + 1 apple = 2 apples!');
+          vrCap.setAttribute('color', '#34d399');
+          vrBtnTxt.setAttribute('value', 'Separate Apples');
+        }
+        playTone(523.25, 0.15);
+      } else {
+        visual.innerHTML = '<div class="apple-group">🍎</div><span>+</span><div class="apple-group">🍎</div>';
+        caption.innerText = '1 apple + 1 apple = ?';
+        btn.innerText = 'Combine Apples';
+        if (vrSep && vrComb) {
+          vrSep.setAttribute('visible', 'true');
+          vrComb.setAttribute('visible', 'false');
+          vrCap.setAttribute('value', '1 apple + 1 apple = ?');
+          vrCap.setAttribute('color', '#93c5fd');
+          vrBtnTxt.setAttribute('value', 'Combine Apples');
+        }
+        playTone(392.0, 0.12);
+      }
+    }
+
+    function toggleAddHint() {
+      const drawer = document.getElementById('add-hint-drawer');
+      const show = drawer.style.display !== 'block';
+      drawer.style.display = show ? 'block' : 'none';
+      const vrHint = document.getElementById('vr-hint-text');
+      if (vrHint) vrHint.setAttribute('visible', show ? 'true' : 'false');
+    }
+
+    function selectAddOption(idx) {
+      selectedAddIdx = idx;
+      document.querySelectorAll('#add-quiz-options .quiz-opt').forEach((el, i) => {
+        el.classList.remove('selected', 'correct', 'wrong');
+        if (i === idx) el.classList.add('selected');
+      });
+      document.getElementById('add-quiz-feedback').className = 'quiz-feedback';
+
+      for (let i = 0; i < 4; i++) {
+        const vrOpt = document.getElementById(`vr-opt-${i}`);
+        if (vrOpt) vrOpt.setAttribute('color', i === idx ? '#2563eb' : '#1e293b');
+      }
+      const vrFb = document.getElementById('vr-feedback-text');
+      if (vrFb) {
+        vrFb.setAttribute('value', 'Option selected! Press Check Answer.');
+        vrFb.setAttribute('color', '#93c5fd');
+      }
+    }
+
+    function submitAddQuiz() {
+      if (selectedAddIdx === null) return;
+      const opts = document.querySelectorAll('#add-quiz-options .quiz-opt');
+      const fb = document.getElementById('add-quiz-feedback');
+      opts.forEach(el => el.classList.remove('correct', 'wrong'));
+
+      const vrFb = document.getElementById('vr-feedback-text');
+      const vrProg = document.getElementById('vr-progress-text');
+
+      if (selectedAddIdx === 2) {
+        opts[2].classList.add('correct');
+        fb.className = 'quiz-feedback correct';
+        fb.innerText = addRationales[2];
+        addMastered = true;
+        document.getElementById('add-progress-label').innerText = 'Completed • 100% Mastered';
+        document.getElementById('add-progress-pct').innerText = '100%';
+        document.getElementById('add-progress-fill').style.width = '100%';
+        document.getElementById('add-complete-banner').style.display = 'block';
+
+        const vrOpt2 = document.getElementById('vr-opt-2');
+        if (vrOpt2) vrOpt2.setAttribute('color', '#059669');
+        if (vrFb) {
+          vrFb.setAttribute('value', addRationales[2]);
+          vrFb.setAttribute('color', '#34d399');
+        }
+        if (vrProg) vrProg.setAttribute('value', 'Completed (100%)');
+        playQuizSfx(true);
+      } else {
+        opts[selectedAddIdx].classList.add('wrong');
+        fb.className = 'quiz-feedback wrong';
+        fb.innerText = addRationales[selectedAddIdx];
+
+        const vrOptSel = document.getElementById(`vr-opt-${selectedAddIdx}`);
+        if (vrOptSel) vrOptSel.setAttribute('color', '#b91c1c');
+        if (vrFb) {
+          vrFb.setAttribute('value', addRationales[selectedAddIdx]);
+          vrFb.setAttribute('color', '#fca5a5');
+        }
+        playQuizSfx(false);
+      }
+    }
+
+    function resetAddModule() {
+      applesCombined = false;
+      selectedAddIdx = null;
+      addMastered = false;
+      document.getElementById('apples-visual').innerHTML = '<div class="apple-group">🍎</div><span>+</span><div class="apple-group">🍎</div>';
+      document.getElementById('apple-caption').innerText = '1 apple + 1 apple = ?';
+      document.getElementById('combine-apples-btn').innerText = 'Combine Apples';
+      document.querySelectorAll('#add-quiz-options .quiz-opt').forEach(el => el.classList.remove('selected', 'correct', 'wrong'));
+      document.getElementById('add-quiz-feedback').className = 'quiz-feedback';
+      document.getElementById('add-complete-banner').style.display = 'none';
+      document.getElementById('add-hint-drawer').style.display = 'none';
+
+      // Reset 3D board elements
+      const vrSep = document.getElementById('vr-apples-separate');
+      const vrComb = document.getElementById('vr-apples-combined');
+      const vrCap = document.getElementById('vr-apple-caption');
+      const vrBtnTxt = document.getElementById('vr-combine-btn-text');
+      const vrHint = document.getElementById('vr-hint-text');
+      const vrFb = document.getElementById('vr-feedback-text');
+      if (vrSep && vrComb) {
+        vrSep.setAttribute('visible', 'true');
+        vrComb.setAttribute('visible', 'false');
+        vrCap.setAttribute('value', '1 apple + 1 apple = ?');
+        vrCap.setAttribute('color', '#93c5fd');
+        vrBtnTxt.setAttribute('value', 'Combine Apples');
+      }
+      if (vrHint) vrHint.setAttribute('visible', 'false');
+      if (vrFb) {
+        vrFb.setAttribute('value', 'Select an option, then press Check Answer.');
+        vrFb.setAttribute('color', '#94a3b8');
+      }
+      for (let i = 0; i < 4; i++) {
+        const vrOpt = document.getElementById(`vr-opt-${i}`);
+        if (vrOpt) vrOpt.setAttribute('color', '#1e293b');
+      }
+
+      switchAddTab('lesson');
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const modal = document.getElementById('addition-modal-backdrop');
+      if (!modal.classList.contains('open')) return;
+      if (e.key === 'Escape') { tutupModulModal(); return; }
+      if (!document.getElementById('panel-quiz').classList.contains('active')) return;
+      const keyMap = { 'a': 0, '1': 0, 'b': 1, '2': 1, 'c': 2, '3': 2, 'd': 3, '4': 3 };
+      const k = e.key.toLowerCase();
+      if (k in keyMap) {
+        selectAddOption(keyMap[k]);
+      } else if (e.key === 'Enter') {
+        submitAddQuiz();
+      }
+    });
+  </script>
+</body>
+</html>
