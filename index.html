@@ -194,7 +194,7 @@
         <!-- Stylus Mode Laptop (Muncul saat Spasi ditekan) -->
         <a-entity id="hand-pen-desktop" position="0.3 -0.25 -0.6" rotation="180 0 0" visible="false">
           <a-gltf-model src="gen_fitted.glb" scale="1 1 1"></a-gltf-model>
-          <a-entity id="pen-tip-desktop" position="0 0 0.1"></a-entity>
+          <a-entity id="pen-tip-desktop" position="0 0 0.13"></a-entity>
         </a-entity>
       </a-camera>
 
@@ -203,9 +203,9 @@
 
       <!-- VR Controller Kanan (Laser Pointer + Grip/Trigger Gambar + A/B Hapus) -->
       <a-entity id="right-hand" laser-controls="hand: right" raycaster="objects: .clickable; far: 8" line="color: #38bdf8; opacity: 0.85" thumbstick-locomotion="rig: #rig; speed: 2.5">
-        <a-entity id="hand-pen-vr" position="0 -0.02 -0.08" rotation="-90 0 0" visible="true">
+        <a-entity id="hand-pen-vr" position="0 0 -0.02" rotation="0 180 0" visible="true">
           <a-gltf-model src="gen_fitted.glb" scale="1 1 1"></a-gltf-model>
-          <a-entity id="pen-tip-vr" position="0 0 0.1"></a-entity>
+          <a-entity id="pen-tip-vr" position="0 0 0.13"></a-entity>
         </a-entity>
       </a-entity>
 
@@ -322,6 +322,25 @@
     });
     rightHand.addEventListener('abuttondown', hapusCoretan);
     rightHand.addEventListener('bbuttondown', hapusCoretan);
+
+    // Selaraskan arah pena VR dengan arah laser raycaster controller (Pico 4 / Quest)
+    const handPenVR = document.getElementById('hand-pen-vr');
+    function alignVRPenWithRay() {
+      const rayComp = rightHand.components && rightHand.components.raycaster;
+      if (!rayComp || !rayComp.data || !handPenVR) return;
+      const d = rayComp.data.direction || { x: 0, y: 0, z: -1 };
+      const o = rayComp.data.origin || { x: 0, y: 0, z: 0 };
+      const dir = new THREE.Vector3(d.x, d.y, d.z);
+      if (dir.lengthSq() < 1e-6) return;
+      dir.normalize();
+      const orig = new THREE.Vector3(o.x, o.y, o.z);
+      const m = new THREE.Matrix4().lookAt(dir, new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0));
+      handPenVR.object3D.quaternion.setFromRotationMatrix(m);
+      handPenVR.object3D.position.copy(orig).addScaledVector(dir, 0.02);
+    }
+    rightHand.addEventListener('controllerconnected', () => {
+      setTimeout(alignVRPenWithRay, 60);
+    });
 
     if (leftHand) {
       leftHand.addEventListener('triggerdown', unlockAudio);
