@@ -152,6 +152,21 @@
 
   function ulangiSoal() { resetSoal(); S.tab = 'soal'; render(true); }
 
+  function adaProgres(mi) {
+    const done = mi !== undefined ? jumlahBabSelesai(mi) : Object.keys(progress).length;
+    return done > 0 || S.jawaban.length > 0 || S.selesai;
+  }
+
+  function resetSemua() {
+    progress = {};
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* mode privat */ }
+    S.aktif = null;
+    S.page = 0;
+    S.tab = 'materi';
+    resetSoal();
+    render(true);
+  }
+
   function babBerikutnya() {
     if (S.b < modul().bab.length - 1) bukaBab(S.b + 1);
     else keDaftarBab();
@@ -205,7 +220,11 @@
         '<span class="mb-item-desc" style="display:block">' + m.bab.length + ' bab &middot; ' + esc(m.jenjang || '') + '</span></span>' +
         '<span class="mb-chip' + (done === m.bab.length ? ' done' : '') + '">' + done + '/' + m.bab.length + ' bab selesai</span></button>';
     });
-    return h + '</div>';
+    h += '</div>';
+    if (adaProgres(S.m)) {
+      h += '<div class="mb-actions"><button class="mb-btn-secondary" onclick="ModulBelajar.resetSemua()">Reset Progres</button></div>';
+    }
+    return h;
   }
 
   function viewDaftar() {
@@ -223,7 +242,11 @@
         '<span class="mb-item-desc" style="display:block">' + esc(b.ringkas || '') + '</span></span>' +
         '<span class="mb-chip' + (p ? ' done' : '') + '">' + (p ? 'Skor terbaik ' + p.terbaik + '/' + p.total : 'Belum dikerjakan') + '</span></button>';
     });
-    return h + '</div>';
+    h += '</div>';
+    if (adaProgres(S.m)) {
+      h += '<div class="mb-actions"><button class="mb-btn-secondary" onclick="ModulBelajar.resetSemua()">Reset Progres</button></div>';
+    }
+    return h;
   }
 
   function progresBab() {
@@ -491,6 +514,7 @@
         });
       });
       if (MODUL.length > 1) aturTombol(vr.nav[1], { label: '< Semua Modul', color: WARNA.kembali, aksi: keDaftarModul });
+      if (adaProgres(S.m)) aturTombol(vr.nav[2], { label: 'Reset Progres', color: '#7f1d1d', aksi: resetSemua });
     } else {
       renderVRBab();
     }
@@ -625,7 +649,7 @@
 
   window.ModulBelajar = {
     buka, tutup, pilihModul, keDaftarModul, keDaftarBab, bukaBab, gantiTab, halaman,
-    pilihOpsi, cekJawaban, lanjutSoal, togglePetunjuk, ulangiSoal, babBerikutnya, dengarkanBagian
+    pilihOpsi, cekJawaban, lanjutSoal, togglePetunjuk, ulangiSoal, resetSemua, babBerikutnya, dengarkanBagian
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
