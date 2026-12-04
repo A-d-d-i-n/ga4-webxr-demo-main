@@ -20,6 +20,7 @@
     #ai-box input { width: 72%; padding: 5px; border-radius: 4px; border: none; }
     #ai-log { margin-top: 8px; max-height: 110px; overflow-y: auto; font-size: 12px; color: #cbd5e1; }
   </style>
+  <link rel="stylesheet" href="modul/modul-belajar.css">
 </head>
 <body>
 
@@ -31,6 +32,8 @@
     <button onclick="bukaAI()">🤖 Panggil AI Tutor</button>
     <button onclick="hapusCoretan()" style="background:#f87171;">Hapus Coretan</button>
     <button onclick="bukaModulModal()" style="background:#10b981; color:#fff;">📘 Modul Penjumlahan</button>
+    <button onclick="ModulBelajar.buka()" style="background:#a78bfa; color:#1e1b4b;">📚 Modul MTK</button>
+    <div style="margin-top:6px; font-size:12px; color:#94a3b8;">Papan Modul MTK 3D ada di sebelah kanan, putar badan untuk melihatnya.</div>
 
     <div id="ai-box">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
@@ -168,6 +171,9 @@
         </a-plane>
       </a-entity>
     </a-box>
+
+    <!-- Papan Modul Pembelajaran (MTK): isinya dibangun oleh modul/modul-belajar.js -->
+    <a-entity id="vr-modul-board" position="3.0 1.55 -0.3" rotation="0 -75 0"></a-entity>
 
     <!-- 1. PAJANGAN ASET HASIL SCAN (SPIDOL) -->
     <a-entity id="scanned-marker" position="-0.7 1.3 -1.8" rotation="20 30 -15">
@@ -1127,5 +1133,14 @@
       }
     });
   </script>
+
+  <!-- ===================================================================== -->
+  <!-- MODUL PEMBELAJARAN (MTK): materi, latihan soal, review                -->
+  <!-- ===================================================================== -->
+  <div id="mb-backdrop" onclick="if(event.target===this) ModulBelajar.tutup()">
+    <div class="mb-card" role="dialog" aria-modal="true" aria-labelledby="mb-title" tabindex="-1"></div>
+  </div>
+  <script src="modul/data/mtk.js"></script>
+  <script src="modul/modul-belajar.js"></script>
 </body>
 </html>
