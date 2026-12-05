@@ -287,9 +287,9 @@
   // State & Elemen VR
   // ------------------------------------------------------------------
   let lhsExpr = 'y';
-  let rhsExpr = 'x^2';
+  let rhsExpr = 'sin(x) * cos(z)';
   let editSide = 'rhs'; // 'rhs' | 'lhs'
-  let statusText = '2D Curve: y = x^2';
+  let statusText = '3D Surface: y = sin(x) * cos(z)';
   let isError = false;
   let plotGroup = null;
   let plotLine = null;
