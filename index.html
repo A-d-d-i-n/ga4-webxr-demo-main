@@ -25,6 +25,22 @@
     #ai-log { margin-top: 8px; max-height: 110px; overflow-y: auto; font-size: 12px; color: #cbd5e1; }
     .graph-presets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
     .graph-presets button { margin-top: 0 !important; padding: 3px 7px !important; font-size: 11px !important; background: #1e3a8a !important; color: #e2e8f0 !important; }
+    .hud-tabs { display: flex; gap: 6px; margin: 8px 0 6px; border-top: 1px solid #334155; padding-top: 8px; }
+    .hud-tab { flex: 1; margin-top: 0 !important; padding: 6px 6px !important; font-size: 12px; background: #1e293b !important; color: #cbd5e1 !important; border: 1px solid #334155 !important; }
+    .hud-tab.active { background: #0284c7 !important; color: #ffffff !important; border-color: #38bdf8 !important; }
+    .hud-panel { display: none; }
+    .hud-panel.active { display: block; }
+    .ink-row { display: flex; align-items: center; gap: 4px; }
+    .ink-swatch {
+      width: 18px; height: 18px; padding: 0 !important; margin-top: 0 !important;
+      border-radius: 50% !important; border: 2px solid transparent !important;
+    }
+    .ink-swatch.active { border-color: #ffffff !important; box-shadow: 0 0 0 2px #38bdf8; transform: scale(1.1); }
+    .ink-size {
+      margin-top: 0 !important; padding: 2px 7px !important; font-size: 11px !important;
+      background: #1e293b !important; color: #cbd5e1 !important; border: 1px solid #475569 !important;
+    }
+    .ink-size.active { background: #0284c7 !important; color: #ffffff !important; border-color: #38bdf8 !important; }
   </style>
   <link rel="stylesheet" href="modul/modul-belajar.css">
 </head>
@@ -34,87 +50,228 @@
   <div id="hud">
     <b>Platform Belajar XR (3D Sketch)</b><br>
     • <b>Laptop:</b> WASD Gerak | Tahan <b>Spasi</b> Gambar | Klik 3D Board<br>
-    • <b>VR Headset:</b> Analog Jalan | Tahan <b>Grip</b> (atau <b>Trigger</b> di ruang kosong) Gambar | <b>Trigger</b> Klik UI | <b>A/B</b> Hapus<br>
-    <button onclick="bukaAI()">🤖 Panggil AI Tutor</button>
-    <button onclick="hapusCoretan()" style="background:#f87171;">Hapus Coretan</button>
-    <button onclick="ModulBelajar.buka()" style="background:#a78bfa; color:#1e1b4b;">📚 Modul MTK</button>
-    <button onclick="Grafik3D.toggleHudBox()" style="background:#22d3ee; color:#0f172a;">📈 Grafik 2D/3D</button>
-    <div style="margin-top:6px; font-size:12px; color:#94a3b8;">Papan Modul MTK 3D ada di kanan; papan Grafik &amp; Kalkulator 3D ada di kiri.</div>
+    • <b>VR:</b> Analog Jalan | Tahan <b>Grip/Trigger</b> Gambar | <b>Trigger</b> Klik UI | <b>A/B</b> Hapus<br>
 
-    <div id="graph-box">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
-        <span style="font-size:12px; color:#22d3ee; font-weight:bold;">Plot Grafik (2D / Implisit / 3D):</span>
-        <button id="graph-edit-lhs-btn" onclick="Grafik3D.toggleEditSide()" style="margin-top:0; padding:3px 8px; font-size:11px; background:#334155; color:#f8fafc;">🔓 Edit Sisi y</button>
-      </div>
-      <div class="graph-eq-row">
-        <input type="text" id="graph-lhs" value="y" disabled placeholder="y">
-        <span style="font-weight:bold; color:#38bdf8; font-size:15px;">=</span>
-        <input type="text" id="graph-rhs" value="x^2" placeholder="x^2 atau sin(x)*cos(z)">
-      </div>
-      <button onclick="Grafik3D.plot(document.getElementById('graph-lhs').value, document.getElementById('graph-rhs').value)" style="background:#10b981; color:#fff;">Plot</button>
-      <button onclick="Grafik3D.resetLhs()" style="background:#334155; color:#fff;">Reset y=</button>
-      <button onclick="Grafik3D.clearPlot()" style="background:#475569; color:#fff;">Hapus</button>
-      <div class="graph-presets">
-        <button onclick="Grafik3D.plot('y', 'x^2')">x^2</button>
-        <button onclick="Grafik3D.plot('y', 'sin(x)')">sin(x)</button>
-        <button onclick="Grafik3D.plot('y^2', 'x')">y^2 = x</button>
-        <button onclick="Grafik3D.plot('x^2 + y^2', '4')">x^2+y^2 = 4</button>
-        <button onclick="Grafik3D.plot('y', 'sin(x) * cos(z)')">Wave 3D</button>
-      </div>
-      <div id="graph-status" style="margin-top:6px; font-size:12px; color:#34d399;">2D Curve: y = x^2</div>
+    <div class="hud-tabs">
+      <button id="hud-tab-btn-beranda" class="hud-tab active" onclick="switchMainTab('beranda')">🏠 Beranda</button>
+      <button id="hud-tab-btn-modul" class="hud-tab" onclick="switchMainTab('modul')">📚 Modul &amp; Kuis</button>
+      <button id="hud-tab-btn-grafik" class="hud-tab" onclick="switchMainTab('grafik')">📈 Grafik 2D/3D</button>
     </div>
 
-    <div id="ai-box">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-        <div id="ai-subtitle" style="color:#38bdf8; font-weight:bold;">AI: "Mau nanya apa?"</div>
-        <button id="tts-toggle" onclick="toggleTTS()" style="margin-top:0; padding:3px 8px; font-size:11px; background:#334155; color:#f8fafc;">🔊 TTS: ON</button>
+    <div id="hud-panel-beranda" class="hud-panel active">
+      <button onclick="bukaAI()">🤖 Panggil AI Tutor</button>
+      <div id="ai-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+          <div id="ai-subtitle" style="color:#38bdf8; font-weight:bold;">AI: "Mau nanya apa?"</div>
+          <button id="tts-toggle" onclick="toggleTTS()" style="margin-top:0; padding:3px 8px; font-size:11px; background:#334155; color:#f8fafc;">🔊 TTS: ON</button>
+        </div>
+        <input type="text" id="pertanyaan" placeholder="Ketik pertanyaan soal...">
+        <button onclick="kirimTanya()">Kirim</button>
+        <div id="ai-log"><b>Log Percakapan:</b><br></div>
       </div>
-      <input type="text" id="pertanyaan" placeholder="Ketik pertanyaan soal...">
-      <button onclick="kirimTanya()">Kirim</button>
-      <div id="ai-log"><b>Log Percakapan:</b><br></div>
+    </div>
+
+    <div id="hud-panel-modul" class="hud-panel">
+      <button onclick="ModulBelajar.buka()" style="background:#a78bfa; color:#1e1b4b;">📖 Buka Tampilan 2D Modul</button>
+      <div style="margin-top:6px; font-size:12px; color:#94a3b8;">Papan 3D Modul &amp; Kuis aktif di depan Anda.</div>
+    </div>
+
+    <div id="hud-panel-grafik" class="hud-panel">
+      <button onclick="Grafik3D.toggleHudBox()" style="background:#22d3ee; color:#0f172a;">⌨️ Input Formula Keyboard</button>
+      <div style="margin-top:6px; font-size:12px; color:#94a3b8;">Papan Kalkulator &amp; Hologram 3D aktif di depan Anda.</div>
+      <div id="graph-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+          <span style="font-size:12px; color:#22d3ee; font-weight:bold;">Plot Grafik (2D / Implisit / 3D):</span>
+          <button id="graph-edit-lhs-btn" onclick="Grafik3D.toggleEditSide()" style="margin-top:0; padding:3px 8px; font-size:11px; background:#334155; color:#f8fafc;">🔓 Edit Sisi y</button>
+        </div>
+        <div class="graph-eq-row">
+          <input type="text" id="graph-lhs" value="y" disabled placeholder="y">
+          <span style="font-weight:bold; color:#38bdf8; font-size:15px;">=</span>
+          <input type="text" id="graph-rhs" value="x^2" placeholder="x^2 atau sin(x)*cos(z)">
+        </div>
+        <button onclick="Grafik3D.plot(document.getElementById('graph-lhs').value, document.getElementById('graph-rhs').value)" style="background:#10b981; color:#fff;">Plot</button>
+        <button onclick="Grafik3D.resetLhs()" style="background:#334155; color:#fff;">Reset y=</button>
+        <button onclick="Grafik3D.clearPlot()" style="background:#475569; color:#fff;">Hapus</button>
+        <div class="graph-presets">
+          <button onclick="Grafik3D.plot('y', 'x^2')">x^2</button>
+          <button onclick="Grafik3D.plot('y', 'sin(x)')">sin(x)</button>
+          <button onclick="Grafik3D.plot('y^2', 'x')">y^2 = x</button>
+          <button onclick="Grafik3D.plot('x^2 + y^2', '4')">x^2+y^2 = 4</button>
+          <button onclick="Grafik3D.plot('y', 'sin(x) * cos(z)')">Wave 3D</button>
+        </div>
+        <div id="graph-status" style="margin-top:6px; font-size:12px; color:#34d399;">2D Curve: y = x^2</div>
+      </div>
+    </div>
+
+    <div style="margin-top:8px; border-top:1px solid #334155; padding-top:6px;">
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+        <span style="font-size:11px; color:#cbd5e1; font-weight:bold;">Tinta:</span>
+        <div id="hud-ink-colors" class="ink-row"></div>
+        <div id="hud-ink-sizes" class="ink-row"></div>
+      </div>
+      <button onclick="hapusCoretan()" style="background:#f87171;">🧹 Hapus Coretan</button>
+      <div style="margin-top:4px; font-size:11px; color:#94a3b8;">Mode gambar aktif di semua tab. Pindah tab otomatis menghapus coretan.</div>
     </div>
   </div>
 
   <!-- SCENE WEBXR -->
   <a-scene background="color: #1e293b" cursor="rayOrigin: mouse" raycaster="objects: .clickable">
+    <a-assets>
+      <img id="img-ctrl-wasd" src="img/ctrl-wasd.png">
+      <img id="img-ctrl-space" src="img/ctrl-space.png">
+      <img id="img-ctrl-vr-trigger" src="img/ctrl-vr-trigger.png">
+      <img id="img-ctrl-vr-joystick" src="img/ctrl-vr-joystick.png">
+    </a-assets>
+
     <a-light type="ambient" color="#ffffff" intensity="0.7"></a-light>
     <a-light type="directional" position="2 4 3" intensity="0.9"></a-light>
 
     <!-- Lantai -->
     <a-plane position="0 0 0" rotation="-90 0 0" width="12" height="12" color="#334155"></a-plane>
 
-    <!-- Papan Modul & Soal -->
-    <a-box position="0 1.8 -3" width="3.2" height="1.8" depth="0.08" color="#0f172a">
-      <a-text value="MODUL GEOMETRI & SCRATCHPAD 3D\n\nGambarkan vektor atau coret-coretan hitung\nmenggunakan stylus 3D di depan papan!\n\n[Laptop: Tahan Spasi | VR: Tahan Grip / Trigger | A/B: Hapus]"
-              position="-1.45 0.15 0.06" width="2.9" color="#f8fafc"></a-text>
-    </a-box>
-
-    <!-- Papan Log Chat AI -->
-    <a-box position="2.5 1.8 -2.4" rotation="0 -30 0" width="1.7" height="1.9" depth="0.08" color="#020617">
-      <a-text id="board-log" value="LOG PERCAKAPAN AI:\n-------------------\nBelum ada pertanyaan."
-              position="-0.75 0.72 0.06" baseline="top" width="1.5" color="#38bdf8"></a-text>
-      <a-plane id="vr-ai-speak-btn" class="clickable" position="0 -0.72 0.05" width="1.35" height="0.26" color="#0284c7"
-               onclick="bukaAI()">
-        <a-text value="Panggil / Dengar AI Tutor" align="center" position="0 0 0.02" width="1.55" color="#ffffff"></a-text>
+    <!-- Navigasi Tab 3D (Beranda | Modul & Kuis | Grafik 2D/3D) -->
+    <a-entity id="vr-nav-bar" position="0 3.25 -2.25">
+      <a-plane position="0 0 -0.02" width="3.35" height="0.34" color="#020617"></a-plane>
+      <a-plane id="vr-nav-beranda" class="clickable" position="-1.06 0 0" width="0.98" height="0.24" color="#0284c7"
+               onclick="switchMainTab('beranda')">
+        <a-text value="Beranda" align="center" position="0 0 0.02" width="1.5" color="#ffffff"></a-text>
       </a-plane>
-    </a-box>
-
-    <!-- Papan Modul Pembelajaran (MTK): isinya dibangun oleh modul/modul-belajar.js -->
-    <a-entity id="vr-modul-board" position="3.0 1.55 -0.3" rotation="0 -75 0"></a-entity>
-
-    <!-- Stasiun Grafik & Kalkulator 2D/3D (Kiri): dibangun oleh modul/grafik-3d.js -->
-    <a-entity id="vr-graph-station" position="-2.55 1.55 -1.45" rotation="0 42 0"></a-entity>
-
-    <!-- 1. PAJANGAN ASET HASIL SCAN (SPIDOL) -->
-    <a-entity id="scanned-marker" position="-0.7 1.3 -1.8" rotation="20 30 -15">
-      <a-gltf-model src="scan_fitted.glb" scale="1 1 1"></a-gltf-model>
-      <a-text value="Scanned Marker (Real)" position="0 0.25 0" align="center" width="1.5" color="#a7f3d0"></a-text>
+      <a-plane id="vr-nav-modul" class="clickable" position="0 0 0" width="1.02" height="0.24" color="#1e293b"
+               onclick="switchMainTab('modul')">
+        <a-text value="Modul &amp; Kuis" align="center" position="0 0 0.02" width="1.5" color="#ffffff"></a-text>
+      </a-plane>
+      <a-plane id="vr-nav-grafik" class="clickable" position="1.06 0 0" width="0.98" height="0.24" color="#1e293b"
+               onclick="switchMainTab('grafik')">
+        <a-text value="Grafik 2D/3D" align="center" position="0 0 0.02" width="1.5" color="#ffffff"></a-text>
+      </a-plane>
     </a-entity>
 
-    <!-- 2. PAJANGAN ASET HASIL GENERATE AI -->
-    <a-entity id="generated-prop" position="0.8 1.4 -1.8" rotation="0 -25 0">
-      <a-gltf-model src="gen_fitted.glb" scale="6 6 6"></a-gltf-model>
-      <a-text id="vr-subtitle" value="AI Stylus Prop (Generated)" position="0 0.35 0" align="center" width="1.6" color="#bae6fd"></a-text>
+    <!-- TAB 1: BERANDA (Welcome Scratchpad, AI Tutor, & Props) -->
+    <a-entity id="tab-scene-beranda" visible="true">
+      <!-- Papan Utama Beranda & Panduan Kendali -->
+      <a-box position="0 1.75 -3.2" width="3.6" height="2.1" depth="0.08" color="#0f172a">
+        <!-- Judul Utama Tebal & Besar -->
+        <a-plane position="0 0.84 0.045" width="3.36" height="0.24"
+                 bold-title-banner="text: MODUL GEOMETRI &amp; SCRATCHPAD 3D; color: #f8fafc; bg: #0f172a; fontSize: 64"></a-plane>
+        <a-plane position="0 0.69 0.045" width="3.32" height="0.008" color="#38bdf8"></a-plane>
+
+        <!-- Deskripsi Formal -->
+        <a-text value="Gambarkan vektor, kurva, atau sketsa geometri tiga dimensi menggunakan stylus virtual di depan papan.\n\nIkuti panduan kendali resmi di bawah ini untuk navigasi dan menggambar:"
+                position="0 0.54 0.05" align="center" anchor="center" width="3.3" wrap-count="78" color="#e2e8f0"></a-text>
+
+        <!-- Kartu 1: Laptop Movement (WASD) -->
+        <a-entity position="-1.245 -0.14 0.045">
+          <a-plane width="0.78" height="1.04" color="#020617"></a-plane>
+          <a-plane position="0 0.45 0.005" width="0.78" height="0.13" color="#0369a1"></a-plane>
+          <a-text value="LAPTOP · NAVIGASI" position="0 0.45 0.015" align="center" anchor="center" width="1.1" color="#f8fafc"></a-text>
+          <a-image src="#img-ctrl-wasd" position="0 0.11 0.01" width="0.72" height="0.47"></a-image>
+          <a-text value="Gerak Kamera (WASD)" position="0 -0.20 0.01" align="center" anchor="center" width="1.15" color="#38bdf8"></a-text>
+          <a-text value="Tekan tombol W, A, S, atau D untuk berpindah posisi." position="0 -0.35 0.01" align="center" anchor="center" width="0.70" wrap-count="22" color="#cbd5e1"></a-text>
+        </a-entity>
+
+        <!-- Kartu 2: Laptop Draw (SPACE) -->
+        <a-entity position="-0.415 -0.14 0.045">
+          <a-plane width="0.78" height="1.04" color="#020617"></a-plane>
+          <a-plane position="0 0.45 0.005" width="0.78" height="0.13" color="#0369a1"></a-plane>
+          <a-text value="LAPTOP · MENGGAMBAR" position="0 0.45 0.015" align="center" anchor="center" width="1.1" color="#f8fafc"></a-text>
+          <a-image src="#img-ctrl-space" position="0 0.11 0.01" width="0.72" height="0.47"></a-image>
+          <a-text value="Coret Sketsa (Spasi)" position="0 -0.20 0.01" align="center" anchor="center" width="1.15" color="#38bdf8"></a-text>
+          <a-text value="Tahan tombol Spasi sambil menggeser kursor mouse." position="0 -0.35 0.01" align="center" anchor="center" width="0.70" wrap-count="22" color="#cbd5e1"></a-text>
+        </a-entity>
+
+        <!-- Kartu 3: VR Draw (Trigger / Grip) -->
+        <a-entity position="0.415 -0.14 0.045">
+          <a-plane width="0.78" height="1.04" color="#020617"></a-plane>
+          <a-plane position="0 0.45 0.005" width="0.78" height="0.13" color="#047857"></a-plane>
+          <a-text value="VR HEADSET · GAMBAR" position="0 0.45 0.015" align="center" anchor="center" width="1.1" color="#f8fafc"></a-text>
+          <a-image src="#img-ctrl-vr-trigger" position="0 0.11 0.01" width="0.72" height="0.47"></a-image>
+          <a-text value="Tulis Stylus (Trigger)" position="0 -0.20 0.01" align="center" anchor="center" width="1.15" color="#34d399"></a-text>
+          <a-text value="Tahan Trigger di ruang kosong atau Grip controller kanan." position="0 -0.35 0.01" align="center" anchor="center" width="0.70" wrap-count="22" color="#cbd5e1"></a-text>
+        </a-entity>
+
+        <!-- Kartu 4: VR Movement (Joystick) -->
+        <a-entity position="1.245 -0.14 0.045">
+          <a-plane width="0.78" height="1.04" color="#020617"></a-plane>
+          <a-plane position="0 0.45 0.005" width="0.78" height="0.13" color="#6d28d9"></a-plane>
+          <a-text value="VR HEADSET · GERAK" position="0 0.45 0.015" align="center" anchor="center" width="1.1" color="#f8fafc"></a-text>
+          <a-image src="#img-ctrl-vr-joystick" position="0 0.11 0.01" width="0.72" height="0.47"></a-image>
+          <a-text value="Berjalan (Joystick)" position="0 -0.20 0.01" align="center" anchor="center" width="1.15" color="#c4b5fd"></a-text>
+          <a-text value="Arahkan thumbstick / joystick untuk berjalan bebas." position="0 -0.35 0.01" align="center" anchor="center" width="0.70" wrap-count="22" color="#cbd5e1"></a-text>
+        </a-entity>
+
+        <!-- Catatan Formal Penghapusan Coretan -->
+        <a-text value="Penghapusan Coretan: Tekan tombol A / B pada controller VR kanan atau klik Hapus Coretan di HUD. Berpindah tab otomatis membersihkan kanvas."
+                position="0 -0.84 0.05" align="center" anchor="center" width="3.3" wrap-count="84" color="#94a3b8"></a-text>
+      </a-box>
+
+      <!-- Papan Log Chat AI (Kanan, melengkung U menghadap pengguna) -->
+      <a-box position="3.0 1.8 -1.65" rotation="0 -52 0" width="1.7" height="1.95" depth="0.08" color="#020617">
+        <a-text id="vr-subtitle" value="AI Tutor siap membantu." position="0 0.80 0.06" align="center" anchor="center" width="1.5" color="#34d399"></a-text>
+        <a-text id="board-log" value="LOG PERCAKAPAN AI:\n-------------------\nBelum ada pertanyaan."
+                position="-0.75 0.62 0.06" baseline="top" width="1.5" color="#38bdf8"></a-text>
+        <a-plane id="vr-ai-speak-btn" class="clickable" position="0 -0.74 0.05" width="1.35" height="0.26" color="#0284c7"
+                 onclick="bukaAI()">
+          <a-text value="Panggil / Dengar AI Tutor" align="center" position="0 0 0.02" width="1.55" color="#ffffff"></a-text>
+        </a-plane>
+      </a-box>
+
+      <!-- Etalase Museum Kiri (Melengkung U seimbang dengan Panel AI di Kanan) -->
+      <a-entity id="museum-exhibit" position="-3.0 0 -1.65" rotation="0 52 0">
+        <!-- Panel Kustomisasi Tinta Pena 3D (Di atas 2 pedestal spidol) -->
+        <a-entity id="vr-ink-panel" position="0 2.19 0"></a-entity>
+
+        <!-- Pedestal 1: Scanned Marker (Real) -->
+        <a-entity position="-0.54 0 0">
+          <a-box position="0 0.05 0" width="0.82" height="0.10" depth="0.66" color="#1e293b"></a-box>
+          <a-box position="0 0.115 0" width="0.72" height="0.03" depth="0.56" color="#334155"></a-box>
+          <a-box position="0 0.56 0" width="0.50" height="0.86" depth="0.42" color="#0f172a"></a-box>
+          <a-plane position="0 0.78 0.215" width="0.44" height="0.20" color="#020617">
+            <a-text value="SCANNED MARKER\nSpidol Fisik (Real)" position="0 0 0.01" align="center" anchor="center" width="0.85" color="#a7f3d0"></a-text>
+          </a-plane>
+          <a-box position="0 1.03 0" width="0.84" height="0.08" depth="0.66" color="#1e293b"></a-box>
+          <a-box position="0 1.072 0" width="0.85" height="0.012" depth="0.67" color="#10b981"></a-box>
+          <a-box position="0 1.09 0" width="0.74" height="0.03" depth="0.52" color="#020617"></a-box>
+          <a-box position="-0.18 1.12 0" width="0.04" height="0.04" depth="0.14" color="#475569"></a-box>
+          <a-box position="0.18 1.12 0" width="0.04" height="0.04" depth="0.14" color="#475569"></a-box>
+          <a-entity id="scanned-marker" position="0 1.14 0">
+            <a-gltf-model src="scan_fitted.glb" position="-0.025 -0.025 0.025" rotation="8 0 0" scale="0.7 0.7 0.7"></a-gltf-model>
+            <a-text value="Scanned Marker (Real)" position="0 0.24 0" align="center" width="1.45" color="#a7f3d0"></a-text>
+          </a-entity>
+        </a-entity>
+
+        <!-- Pedestal 2: AI Stylus Prop (Generated) -->
+        <a-entity position="0.54 0 0">
+          <a-box position="0 0.05 0" width="0.82" height="0.10" depth="0.66" color="#1e293b"></a-box>
+          <a-box position="0 0.115 0" width="0.72" height="0.03" depth="0.56" color="#334155"></a-box>
+          <a-box position="0 0.56 0" width="0.50" height="0.86" depth="0.42" color="#0f172a"></a-box>
+          <a-plane position="0 0.78 0.215" width="0.44" height="0.20" color="#020617">
+            <a-text value="AI STYLUS PROP\nModel Generatif 3D" position="0 0 0.01" align="center" anchor="center" width="0.85" color="#bae6fd"></a-text>
+          </a-plane>
+          <a-box position="0 1.03 0" width="0.84" height="0.08" depth="0.66" color="#1e293b"></a-box>
+          <a-box position="0 1.072 0" width="0.85" height="0.012" depth="0.67" color="#38bdf8"></a-box>
+          <a-box position="0 1.09 0" width="0.74" height="0.03" depth="0.52" color="#020617"></a-box>
+          <a-box position="-0.18 1.12 0" width="0.04" height="0.04" depth="0.14" color="#475569"></a-box>
+          <a-box position="0.18 1.12 0" width="0.04" height="0.04" depth="0.14" color="#475569"></a-box>
+          <a-entity id="generated-prop" position="0 1.14 0">
+            <a-entity rotation="0 90 0">
+              <a-gltf-model src="gen_fitted.glb" position="0 0.045 -0.325" scale="5 5 5"></a-gltf-model>
+            </a-entity>
+            <a-text value="AI Stylus Prop (Generated)" position="0 0.24 0" align="center" width="1.55" color="#bae6fd"></a-text>
+          </a-entity>
+        </a-entity>
+      </a-entity>
+    </a-entity>
+
+    <!-- TAB 2: MODUL & KUIS -->
+    <a-entity id="tab-scene-modul" visible="false">
+      <!-- Papan Modul Pembelajaran (MTK): isinya dibangun oleh modul/modul-belajar.js -->
+      <a-entity id="vr-modul-board" position="0 1.55 -2.35" rotation="0 0 0"></a-entity>
+    </a-entity>
+
+    <!-- TAB 3: GRAFIK & KALKULATOR 2D/3D -->
+    <a-entity id="tab-scene-grafik" visible="false">
+      <!-- Stasiun Grafik & Kalkulator 2D/3D: dibangun oleh modul/grafik-3d.js -->
+      <a-entity id="vr-graph-station" position="0 1.54 -2.95" rotation="0 0 0"></a-entity>
     </a-entity>
 
     <!-- Wadah Garis 3D Sketch -->
@@ -130,7 +287,9 @@
         <!-- Stylus Mode Laptop (Muncul saat Spasi ditekan) -->
         <a-entity id="hand-pen-desktop" position="0.3 -0.25 -0.6" rotation="180 0 0" visible="false">
           <a-gltf-model src="gen_fitted.glb" scale="1 1 1"></a-gltf-model>
-          <a-entity id="pen-tip-desktop" position="0 0 0.13"></a-entity>
+          <a-entity id="pen-tip-desktop" position="0 0 0.13">
+            <a-sphere id="pen-nib-desktop" radius="0.006" color="#38bdf8"></a-sphere>
+          </a-entity>
         </a-entity>
       </a-camera>
 
@@ -141,7 +300,9 @@
       <a-entity id="right-hand" laser-controls="hand: right" raycaster="objects: .clickable; far: 8" line="color: #38bdf8; opacity: 0.85" thumbstick-locomotion="rig: #rig; speed: 2.5">
         <a-entity id="hand-pen-vr" position="0 0 -0.02" rotation="0 180 0" visible="true">
           <a-gltf-model src="gen_fitted.glb" scale="1 1 1"></a-gltf-model>
-          <a-entity id="pen-tip-vr" position="0 0 0.13"></a-entity>
+          <a-entity id="pen-tip-vr" position="0 0 0.13">
+            <a-sphere id="pen-nib-vr" radius="0.006" color="#38bdf8"></a-sphere>
+          </a-entity>
         </a-entity>
       </a-entity>
 
@@ -172,6 +333,44 @@
       loadVoices();
     }
     window.addEventListener('pointerdown', unlockAudio, { once: true });
+
+    // Komponen teks banner tebal resolusi tinggi agar judul papan tampak besar & tegas
+    AFRAME.registerComponent('bold-title-banner', {
+      schema: {
+        text: { type: 'string', default: '' },
+        color: { type: 'string', default: '#f8fafc' },
+        bg: { type: 'string', default: '#0f172a' },
+        fontSize: { type: 'number', default: 64 },
+        width: { type: 'number', default: 1536 },
+        height: { type: 'number', default: 140 }
+      },
+      init: function () {
+        const d = this.data;
+        const canvas = document.createElement('canvas');
+        canvas.width = d.width;
+        canvas.height = d.height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = d.bg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = d.color;
+        ctx.font = `800 ${d.fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(d.text, canvas.width / 2, canvas.height / 2);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 4;
+        const applyTex = () => {
+          const mesh = this.el.getObject3D('mesh');
+          if (!mesh) return;
+          mesh.material = new THREE.MeshBasicMaterial({ map: tex });
+          mesh.material.needsUpdate = true;
+        };
+        if (this.el.getObject3D('mesh')) applyTex();
+        this.el.addEventListener('object3dset', applyTex);
+      }
+    });
 
     // Komponen Jalan pakai Analog Thumbstick VR (Fixed arah forward/strafe & deadzone)
     AFRAME.registerComponent('thumbstick-locomotion', {
@@ -216,6 +415,21 @@
     let vrTriggerAnalog = false;
     let vrGripAnalog = false;
 
+    const INK_COLORS = [
+      { id: 'biru', label: 'Biru', hex: '#38bdf8' },
+      { id: 'putih', label: 'Putih', hex: '#f8fafc' },
+      { id: 'merah', label: 'Merah', hex: '#f87171' },
+      { id: 'hijau', label: 'Hijau', hex: '#34d399' },
+      { id: 'kuning', label: 'Kuning', hex: '#fbbf24' },
+      { id: 'ungu', label: 'Ungu', hex: '#c084fc' }
+    ];
+    const INK_THICKNESSES = [
+      { id: 'tipis', label: 'Tipis', radius: 0.0025, nib: 0.004, previewH: 0.016 },
+      { id: 'sedang', label: 'Sedang', radius: 0.006, nib: 0.0065, previewH: 0.036 },
+      { id: 'tebal', label: 'Tebal', radius: 0.012, nib: 0.011, previewH: 0.062 }
+    ];
+    const inkState = { color: INK_COLORS[0].hex, colorName: INK_COLORS[0].label, sizeId: 'sedang', radius: 0.006 };
+
     const container = document.getElementById('sketch-container');
     const handPenDesktop = document.getElementById('hand-pen-desktop');
     const tipDesktop = document.getElementById('pen-tip-desktop');
@@ -223,42 +437,90 @@
     const leftHand = document.getElementById('left-hand');
     const rightHand = document.getElementById('right-hand');
 
-    // Komponen Menggambar 3D: pakai single WebGL BufferGeometry (LineSegments) & 90Hz tick + analog trigger
+    // Komponen Menggambar 3D: mesh 3D silang (real thickness + vertex colors) di WebGL BufferGeometry @ 90Hz
     AFRAME.registerComponent('stroke-drawer', {
       init: function () {
-        this.MAX_VERTS = 40000; // 20.000 segmen per chunk
-        this.mat = new THREE.LineBasicMaterial({ color: 0x38bdf8 });
+        this.MAX_VERTS = 60000; // 5.000 segmen per chunk (12 vertices per segmen)
+        this.mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
         this.chunks = [];
         this.currPos = new THREE.Vector3();
         this.lastPos = null;
+        this._dir = new THREE.Vector3();
+        this._ref = new THREE.Vector3();
+        this._u = new THREE.Vector3();
+        this._v = new THREE.Vector3();
+        this._a = new THREE.Vector3();
+        this._b = new THREE.Vector3();
+        this._col = new THREE.Color();
         this.addChunk();
       },
       addChunk: function () {
         const positions = new Float32Array(this.MAX_VERTS * 3);
+        const colors = new Float32Array(this.MAX_VERTS * 3);
         const geo = new THREE.BufferGeometry();
-        const attr = new THREE.BufferAttribute(positions, 3);
-        attr.setUsage(THREE.DynamicDrawUsage);
-        geo.setAttribute('position', attr);
+        const posAttr = new THREE.BufferAttribute(positions, 3);
+        const colAttr = new THREE.BufferAttribute(colors, 3);
+        posAttr.setUsage(THREE.DynamicDrawUsage);
+        colAttr.setUsage(THREE.DynamicDrawUsage);
+        geo.setAttribute('position', posAttr);
+        geo.setAttribute('color', colAttr);
         geo.setDrawRange(0, 0);
-        const mesh = new THREE.LineSegments(geo, this.mat);
+        const mesh = new THREE.Mesh(geo, this.mat);
         mesh.frustumCulled = false;
         this.el.object3D.add(mesh);
-        const chunk = { mesh, geo, attr, positions, count: 0 };
+        const chunk = { mesh, geo, posAttr, colAttr, positions, colors, count: 0 };
         this.chunks.push(chunk);
         return chunk;
       },
+      pushTri: function (chunk, p0, p1, p2, col) {
+        let i = chunk.count * 3;
+        const p = chunk.positions;
+        const c = chunk.colors;
+        p[i] = p0.x; p[i + 1] = p0.y; p[i + 2] = p0.z;
+        p[i + 3] = p1.x; p[i + 4] = p1.y; p[i + 5] = p1.z;
+        p[i + 6] = p2.x; p[i + 7] = p2.y; p[i + 8] = p2.z;
+        c[i] = col.r; c[i + 1] = col.g; c[i + 2] = col.b;
+        c[i + 3] = col.r; c[i + 4] = col.g; c[i + 5] = col.b;
+        c[i + 6] = col.r; c[i + 7] = col.g; c[i + 8] = col.b;
+        chunk.count += 3;
+      },
       addSegment: function (a, b) {
+        const d = this._dir.subVectors(b, a);
+        const len = d.length();
+        if (len < 1e-5) return;
+        d.divideScalar(len);
+
+        const r = inkState.radius;
+        this._ref.set(0, Math.abs(d.y) > 0.9 ? 0 : 1, 0);
+        if (Math.abs(d.y) > 0.9) this._ref.set(1, 0, 0);
+        this._u.crossVectors(d, this._ref).normalize().multiplyScalar(r);
+        this._v.crossVectors(d, this._u).normalize().multiplyScalar(r);
+
+        const pad = Math.min(r * 0.45, len * 0.5);
+        this._a.copy(a).addScaledVector(d, -pad);
+        this._b.copy(b).addScaledVector(d, pad);
+        this._col.set(inkState.color);
+
         let chunk = this.chunks[this.chunks.length - 1];
-        if (chunk.count + 2 > this.MAX_VERTS) chunk = this.addChunk();
-        const i = chunk.count * 3;
-        chunk.positions[i] = a.x;
-        chunk.positions[i + 1] = a.y;
-        chunk.positions[i + 2] = a.z;
-        chunk.positions[i + 3] = b.x;
-        chunk.positions[i + 4] = b.y;
-        chunk.positions[i + 5] = b.z;
-        chunk.count += 2;
-        chunk.attr.needsUpdate = true;
+        if (chunk.count + 12 > this.MAX_VERTS) chunk = this.addChunk();
+
+        const u = this._u, v = this._v, pa = this._a, pb = this._b, col = this._col;
+        const a0 = { x: pa.x - u.x, y: pa.y - u.y, z: pa.z - u.z };
+        const a1 = { x: pa.x + u.x, y: pa.y + u.y, z: pa.z + u.z };
+        const b0 = { x: pb.x - u.x, y: pb.y - u.y, z: pb.z - u.z };
+        const b1 = { x: pb.x + u.x, y: pb.y + u.y, z: pb.z + u.z };
+        this.pushTri(chunk, a0, a1, b1, col);
+        this.pushTri(chunk, a0, b1, b0, col);
+
+        const c0 = { x: pa.x - v.x, y: pa.y - v.y, z: pa.z - v.z };
+        const c1 = { x: pa.x + v.x, y: pa.y + v.y, z: pa.z + v.z };
+        const d0 = { x: pb.x - v.x, y: pb.y - v.y, z: pb.z - v.z };
+        const d1 = { x: pb.x + v.x, y: pb.y + v.y, z: pb.z + v.z };
+        this.pushTri(chunk, c0, c1, d1, col);
+        this.pushTri(chunk, c0, d1, d0, col);
+
+        chunk.posAttr.needsUpdate = true;
+        chunk.colAttr.needsUpdate = true;
         chunk.geo.setDrawRange(0, chunk.count);
       },
       clear: function () {
@@ -402,6 +664,246 @@
       }
     }
 
+    // Manajemen Tab Scene 3D & 2D HUD
+    let activeMainTab = 'beranda';
+    const vrInkButtons = [];
+    let vrInkStatusText = null;
+    const vrColorHighlights = {};
+    const vrSizeButtons = {};
+    const vrSizeBarPreviews = {};
+
+    function mkEl(tag, attrs, parent) {
+      const e = document.createElement(tag);
+      Object.keys(attrs).forEach((k) => e.setAttribute(k, attrs[k]));
+      parent.appendChild(e);
+      return e;
+    }
+
+    function syncInkUI() {
+      const sizeObj = INK_THICKNESSES.find((t) => t.id === inkState.sizeId) || INK_THICKNESSES[1];
+      if (vrInkStatusText) {
+        vrInkStatusText.setAttribute('value', 'Aktif: ' + inkState.colorName + ' · ' + sizeObj.label);
+        vrInkStatusText.setAttribute('color', inkState.color);
+      }
+
+      INK_COLORS.forEach((c) => {
+        const ring = vrColorHighlights[c.hex];
+        if (ring) ring.setAttribute('color', c.hex === inkState.color ? '#ffffff' : '#1e293b');
+        const btn2d = document.getElementById('hud-ink-col-' + c.id);
+        if (btn2d) btn2d.classList.toggle('active', c.hex === inkState.color);
+      });
+
+      INK_THICKNESSES.forEach((t) => {
+        const btn3d = vrSizeButtons[t.id];
+        if (btn3d) btn3d.setAttribute('color', t.id === inkState.sizeId ? '#0284c7' : '#1e293b');
+        const bar3d = vrSizeBarPreviews[t.id];
+        if (bar3d) bar3d.setAttribute('color', inkState.color);
+        const btn2d = document.getElementById('hud-ink-size-' + t.id);
+        if (btn2d) btn2d.classList.toggle('active', t.id === inkState.sizeId);
+      });
+
+      ['pen-nib-desktop', 'pen-nib-vr'].forEach((id) => {
+        const nib = document.getElementById(id);
+        if (!nib) return;
+        nib.setAttribute('color', inkState.color);
+        nib.setAttribute('radius', sizeObj.nib);
+      });
+    }
+
+    function setInkColor(hex) {
+      const found = INK_COLORS.find((c) => c.hex === hex);
+      if (!found) return;
+      inkState.color = found.hex;
+      inkState.colorName = found.label;
+      if (typeof playTone === 'function') playTone(620, 0.06);
+      syncInkUI();
+    }
+
+    function setInkThickness(sizeId) {
+      const found = INK_THICKNESSES.find((t) => t.id === sizeId);
+      if (!found) return;
+      inkState.sizeId = found.id;
+      inkState.radius = found.radius;
+      if (typeof playTone === 'function') playTone(520, 0.06);
+      syncInkUI();
+    }
+
+    function buildInkControls() {
+      // 1. 2D HUD swatches & thickness buttons
+      const hudCols = document.getElementById('hud-ink-colors');
+      const hudSizes = document.getElementById('hud-ink-sizes');
+      if (hudCols && !hudCols.childElementCount) {
+        INK_COLORS.forEach((c) => {
+          const btn = document.createElement('button');
+          btn.id = 'hud-ink-col-' + c.id;
+          btn.className = 'ink-swatch';
+          btn.title = 'Warna ' + c.label;
+          btn.style.background = c.hex;
+          btn.onclick = () => setInkColor(c.hex);
+          hudCols.appendChild(btn);
+        });
+      }
+      if (hudSizes && !hudSizes.childElementCount) {
+        INK_THICKNESSES.forEach((t) => {
+          const btn = document.createElement('button');
+          btn.id = 'hud-ink-size-' + t.id;
+          btn.className = 'ink-size';
+          btn.textContent = t.label;
+          btn.onclick = () => setInkThickness(t.id);
+          hudSizes.appendChild(btn);
+        });
+      }
+
+      // 2. 3D Panel di atas pedestal pen (#vr-ink-panel)
+      const panel = document.getElementById('vr-ink-panel');
+      if (!panel || panel.childElementCount) { syncInkUI(); return; }
+
+      mkEl('a-box', { width: 1.86, height: 1.04, depth: 0.06, color: '#0f172a' }, panel);
+      mkEl('a-plane', {
+        position: '0 0.40 0.036', width: 1.74, height: 0.15,
+        'bold-title-banner': 'text: PENGATURAN PENA; color: #f8fafc; bg: #0f172a; fontSize: 64; width: 1024; height: 120'
+      }, panel);
+      mkEl('a-plane', { position: '0 0.30 0.035', width: 1.74, height: 0.008, color: '#38bdf8' }, panel);
+      vrInkStatusText = mkEl('a-text', {
+        value: 'Aktif: Biru · Sedang',
+        position: '0.84 0.21 0.04', width: 1.35, color: '#38bdf8', anchor: 'right', align: 'right'
+      }, panel);
+
+      mkEl('a-text', {
+        value: 'Warna Tinta:', position: '-0.84 0.21 0.04', width: 1.25, color: '#94a3b8', anchor: 'left'
+      }, panel);
+
+      INK_COLORS.forEach((c, idx) => {
+        const x = -0.71 + idx * 0.284;
+        const y = 0.06;
+        const border = mkEl('a-plane', {
+          position: x + ' ' + y + ' 0.036', width: 0.256, height: 0.21, color: '#1e293b'
+        }, panel);
+        vrColorHighlights[c.hex] = border;
+
+        const btn = mkEl('a-plane', {
+          class: 'clickable',
+          position: x + ' ' + y + ' 0.042',
+          width: 0.23, height: 0.184, color: '#020617'
+        }, panel);
+        mkEl('a-plane', { position: '0 0.03 0.008', width: 0.17, height: 0.085, color: c.hex }, btn);
+        mkEl('a-text', {
+          value: c.label, position: '0 -0.052 0.008', width: 0.72, align: 'center', anchor: 'center', color: '#e2e8f0'
+        }, btn);
+
+        btn.addEventListener('click', () => setInkColor(c.hex));
+        btn.addEventListener('mouseenter', () => btn.object3D.scale.set(1.06, 1.08, 1));
+        btn.addEventListener('mouseleave', () => btn.object3D.scale.set(1, 1, 1));
+        vrInkButtons.push(btn);
+      });
+
+      mkEl('a-text', {
+        value: 'Ketebalan Tinta:', position: '-0.84 -0.14 0.04', width: 1.25, color: '#94a3b8', anchor: 'left'
+      }, panel);
+
+      INK_THICKNESSES.forEach((t, idx) => {
+        const x = -0.56 + idx * 0.56;
+        const y = -0.30;
+        const btn = mkEl('a-plane', {
+          class: 'clickable',
+          position: x + ' ' + y + ' 0.042',
+          width: 0.51, height: 0.20, color: '#1e293b'
+        }, panel);
+        vrSizeButtons[t.id] = btn;
+
+        const bar = mkEl('a-plane', {
+          position: '0 0.035 0.008', width: 0.36, height: t.previewH, color: inkState.color
+        }, btn);
+        vrSizeBarPreviews[t.id] = bar;
+        mkEl('a-text', {
+          value: t.label, position: '0 -0.052 0.008', width: 0.95, align: 'center', anchor: 'center', color: '#ffffff'
+        }, btn);
+
+        btn.addEventListener('click', () => setInkThickness(t.id));
+        btn.addEventListener('mouseenter', () => btn.object3D.scale.set(1.05, 1.08, 1));
+        btn.addEventListener('mouseleave', () => btn.object3D.scale.set(1, 1, 1));
+        vrInkButtons.push(btn);
+      });
+
+      syncInkUI();
+    }
+
+    buildInkControls();
+
+    const mainScene = document.querySelector('a-scene');
+    if (mainScene) {
+      if (mainScene.hasLoaded) setTimeout(refreshSceneRaycasters, 60);
+      else mainScene.addEventListener('loaded', () => setTimeout(refreshSceneRaycasters, 60));
+    }
+
+    function refreshSceneRaycasters() {
+      ['a-scene', '#left-hand', '#right-hand'].forEach((sel) => {
+        const e = document.querySelector(sel);
+        if (e && e.components && e.components.raycaster) e.components.raycaster.refreshObjects();
+      });
+    }
+
+    function switchMainTab(tab) {
+      if (!['beranda', 'modul', 'grafik'].includes(tab)) return;
+      if (tab === activeMainTab) return;
+      activeMainTab = tab;
+
+      // Auto-clear coretan 3D setiap pindah tab
+      hapusCoretan();
+
+      const sceneMap = {
+        beranda: document.getElementById('tab-scene-beranda'),
+        modul: document.getElementById('tab-scene-modul'),
+        grafik: document.getElementById('tab-scene-grafik')
+      };
+      Object.keys(sceneMap).forEach((k) => {
+        if (sceneMap[k]) sceneMap[k].setAttribute('visible', k === tab);
+      });
+
+      const isBeranda = tab === 'beranda';
+      const aiBtn = document.getElementById('vr-ai-speak-btn');
+      if (aiBtn) aiBtn.classList.toggle('clickable', isBeranda);
+      vrInkButtons.forEach((btn) => btn.classList.toggle('clickable', isBeranda));
+
+      if (window.ModulBelajar && typeof ModulBelajar.setVRActive === 'function') {
+        ModulBelajar.setVRActive(tab === 'modul');
+      }
+      if (window.Grafik3D && typeof Grafik3D.setVRActive === 'function') {
+        Grafik3D.setVRActive(tab === 'grafik');
+      }
+
+      ['beranda', 'modul', 'grafik'].forEach((k) => {
+        const btn = document.getElementById('hud-tab-btn-' + k);
+        const panel = document.getElementById('hud-panel-' + k);
+        if (btn) btn.classList.toggle('active', k === tab);
+        if (panel) panel.classList.toggle('active', k === tab);
+      });
+      if (tab !== 'beranda') {
+        const aiBox = document.getElementById('ai-box');
+        if (aiBox) aiBox.style.display = 'none';
+      }
+      if (tab !== 'modul' && window.ModulBelajar && typeof ModulBelajar.tutup === 'function') {
+        const mb = document.getElementById('mb-backdrop');
+        if (mb && mb.classList.contains('open')) ModulBelajar.tutup();
+      }
+
+      const navColors = { beranda: '#0284c7', modul: '#7c3aed', grafik: '#0891b2' };
+      ['beranda', 'modul', 'grafik'].forEach((k) => {
+        const elNav = document.getElementById('vr-nav-' + k);
+        if (elNav) elNav.setAttribute('color', k === tab ? navColors[k] : '#1e293b');
+      });
+
+      if (typeof playTone === 'function') playTone(580, 0.07);
+      refreshSceneRaycasters();
+    }
+
+    ['beranda', 'modul', 'grafik'].forEach((k) => {
+      const elNav = document.getElementById('vr-nav-' + k);
+      if (!elNav) return;
+      elNav.addEventListener('mouseenter', () => elNav.object3D.scale.set(1.04, 1.08, 1));
+      elNav.addEventListener('mouseleave', () => elNav.object3D.scale.set(1, 1, 1));
+    });
+
     // Fitur Simulasi AI Chat, Log & TTS
     let logText = "LOG PERCAKAPAN AI:\n-------------------\n";
     let ttsEnabled = true;
@@ -447,6 +949,7 @@
     }
 
     function bukaAI() {
+      if (activeMainTab !== 'beranda') return;
       unlockAudio();
       document.getElementById('ai-box').style.display = 'block';
       document.getElementById('vr-subtitle').setAttribute('value', 'AI: "Mau nanya apa?"');
@@ -515,7 +1018,9 @@
     <div class="mb-card" role="dialog" aria-modal="true" aria-labelledby="mb-title" tabindex="-1"></div>
   </div>
   <script src="modul/data/mtk.js"></script>
-  <script src="modul/modul-belajar.js"></script>
-  <script src="modul/grafik-3d.js"></script>
+  <script src="modul/data/fisika.js"></script>
+  <script src="modul/data/kimia.js"></script>
+  <script src="modul/modul-belajar.js?v=6"></script>
+  <script src="modul/grafik-3d.js?v=6"></script>
 </body>
 </html>

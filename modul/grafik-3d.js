@@ -9,9 +9,13 @@
 (function () {
   'use strict';
 
-  const RANGE = 4;        // Domain & range matematika: [-4, 4]
-  const CUBE_HALF = 0.6;  // Ukuran setengah kubus 3D di scene (meter -> total 1.2m)
-  const SCALE = CUBE_HALF / RANGE;
+  const RANGE_X = 8;        // Domain X diperpanjang menjadi [-8, 8] (tanpa distorsi skala)
+  const RANGE_Y = 4;        // Domain Y tetap [-4, 4]
+  const RANGE_Z = 4;        // Domain Z normal [-4, 4]
+  const SCALE = 1.38 / RANGE_Y; // Rasio 1:1:1 seragam di semua sumbu (0.345 m per satuan)
+  const HALF_X = RANGE_X * SCALE; // 2.76m -> total lebar 5.52m
+  const HALF_Y = RANGE_Y * SCALE; // 1.38m -> total tinggi 2.76m
+  const HALF_Z = RANGE_Z * SCALE; // 1.38m -> total dalam 2.76m
 
   const PRESETS = [
     { label: 'x^2', lhs: 'y', rhs: 'x^2' },
@@ -293,6 +297,8 @@
   let vrStatus = null;
   let vrSideBtn = null;
   let vrSideBtnText = null;
+  let vrAktif = false;
+  const vrButtons = [];
 
   function el(tag, attrs, parent) {
     const e = document.createElement(tag);
@@ -316,12 +322,13 @@
 
   function tombol(parent, x, y, w, h, label, color, onClick, textSize) {
     const plane = el('a-plane', {
-      class: 'clickable',
       position: x + ' ' + y + ' 0.05',
       width: w,
       height: h,
       color: color || '#334155'
     }, parent);
+    if (vrAktif) plane.classList.add('clickable');
+    vrButtons.push(plane);
     const lbl = el('a-text', {
       value: label,
       position: '0 0 0.02',
@@ -357,26 +364,32 @@
       cols.push(r, g, b, r, g, b);
     };
 
-    const h = CUBE_HALF;
-    for (let v = -RANGE; v <= RANGE; v++) {
-      const p = v * SCALE;
-      const gCol = v === 0 ? 0.35 : 0.18;
-      pushSeg(-h, 0, p, h, 0, p, gCol, gCol + 0.05, gCol + 0.14);
-      pushSeg(p, 0, -h, p, 0, h, gCol, gCol + 0.05, gCol + 0.14);
+    const hx = HALF_X;
+    const hy = HALF_Y;
+    const hz = HALF_Z;
+    for (let vx = -RANGE_X; vx <= RANGE_X; vx++) {
+      const px = vx * SCALE;
+      const gCol = vx === 0 ? 0.35 : 0.18;
+      pushSeg(px, 0, -hz, px, 0, hz, gCol, gCol + 0.05, gCol + 0.14);
+    }
+    for (let vz = -RANGE_Z; vz <= RANGE_Z; vz++) {
+      const pz = vz * SCALE;
+      const gCol = vz === 0 ? 0.35 : 0.18;
+      pushSeg(-hx, 0, pz, hx, 0, pz, gCol, gCol + 0.05, gCol + 0.14);
     }
 
     const b = 0.25;
-    [[-h, -h], [h, -h], [h, h], [-h, h]].forEach(([x, z]) => pushSeg(x, -h, z, x, h, z, b, b + 0.08, b + 0.18));
-    [-h, h].forEach((y) => {
-      pushSeg(-h, y, -h, h, y, -h, b, b + 0.08, b + 0.18);
-      pushSeg(h, y, -h, h, y, h, b, b + 0.08, b + 0.18);
-      pushSeg(h, y, h, -h, y, h, b, b + 0.08, b + 0.18);
-      pushSeg(-h, y, h, -h, y, -h, b, b + 0.08, b + 0.18);
+    [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].forEach(([x, z]) => pushSeg(x, -hy, z, x, hy, z, b, b + 0.08, b + 0.18));
+    [-hy, hy].forEach((y) => {
+      pushSeg(-hx, y, -hz, hx, y, -hz, b, b + 0.08, b + 0.18);
+      pushSeg(hx, y, -hz, hx, y, hz, b, b + 0.08, b + 0.18);
+      pushSeg(hx, y, hz, -hx, y, hz, b, b + 0.08, b + 0.18);
+      pushSeg(-hx, y, hz, -hx, y, -hz, b, b + 0.08, b + 0.18);
     });
 
-    pushSeg(-h, 0, 0, h, 0, 0, 0.95, 0.35, 0.35);
-    pushSeg(0, -h, 0, 0, h, 0, 0.25, 0.9, 0.55);
-    pushSeg(0, 0, -h, 0, 0, h, 0.35, 0.65, 0.98);
+    pushSeg(-hx, 0, 0, hx, 0, 0, 0.95, 0.35, 0.35);
+    pushSeg(0, -hy, 0, 0, hy, 0, 0.25, 0.9, 0.55);
+    pushSeg(0, 0, -hz, 0, 0, hz, 0.35, 0.65, 0.98);
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
@@ -387,14 +400,16 @@
 
   // Marching Squares untuk persamaan implisit 2D: f(x, y) = 0
   function sampleImplicit2D(fn, pts, cols) {
-    const N = 83; // ganjil agar grid tidak tepat mengenai y=0 atau x=0
-    const step = (2 * RANGE) / N;
+    const NX = 143; // ganjil proporsional dengan RANGE_X [-8..8]
+    const NY = 71;  // ganjil proporsional dengan RANGE_Y [-4..4]
+    const stepX = (2 * RANGE_X) / NX;
+    const stepY = (2 * RANGE_Y) / NY;
     const vals = [];
-    for (let ix = 0; ix <= N; ix++) {
+    for (let ix = 0; ix <= NX; ix++) {
       vals[ix] = [];
-      const x = -RANGE + ix * step;
-      for (let iy = 0; iy <= N; iy++) {
-        const y = -RANGE + iy * step;
+      const x = -RANGE_X + ix * stepX;
+      for (let iy = 0; iy <= NY; iy++) {
+        const y = -RANGE_Y + iy * stepY;
         const v = fn(x, y);
         vals[ix][iy] = Number.isFinite(v) ? v : NaN;
       }
@@ -413,12 +428,12 @@
       for (let k = 0; k < 4; k++) cols.push(0.75, 0.52, 0.99);
     };
 
-    for (let ix = 0; ix < N; ix++) {
-      const x0 = -RANGE + ix * step;
-      const x1 = x0 + step;
-      for (let iy = 0; iy < N; iy++) {
-        const y0 = -RANGE + iy * step;
-        const y1 = y0 + step;
+    for (let ix = 0; ix < NX; ix++) {
+      const x0 = -RANGE_X + ix * stepX;
+      const x1 = x0 + stepX;
+      for (let iy = 0; iy < NY; iy++) {
+        const y0 = -RANGE_Y + iy * stepY;
+        const y1 = y0 + stepY;
         const v0 = vals[ix][iy];
         const v1 = vals[ix + 1][iy];
         const v2 = vals[ix + 1][iy + 1];
@@ -463,16 +478,16 @@
     const c = new THREE.Color();
 
     if (compiled.mode === '2d') {
-      const N = 240;
+      const N = 360;
       let prev = null;
       for (let i = 0; i <= N; i++) {
-        const x = -RANGE + (2 * RANGE * i) / N;
+        const x = -RANGE_X + (2 * RANGE_X * i) / N;
         const y = compiled.fn(x, 0);
-        if (!Number.isFinite(y) || Math.abs(y) > RANGE) {
+        if (!Number.isFinite(y) || Math.abs(y) > RANGE_Y) {
           prev = null;
           continue;
         }
-        if (prev && Math.abs(y - prev.y) < RANGE * 1.4) {
+        if (prev && Math.abs(y - prev.y) < RANGE_Y * 1.4) {
           pts.push(prev.x * SCALE, prev.y * SCALE, 0, x * SCALE, y * SCALE, 0);
           pts.push(prev.x * SCALE, prev.y * SCALE, 0.003, x * SCALE, y * SCALE, 0.003);
           for (let k = 0; k < 4; k++) cols.push(0.14, 0.85, 0.96);
@@ -482,35 +497,36 @@
     } else if (compiled.mode === 'implicit2d') {
       sampleImplicit2D(compiled.fn, pts, cols);
     } else {
-      const G = 28;
+      const GX = 48;
+      const GZ = 24;
       const grid = [];
-      for (let ix = 0; ix <= G; ix++) {
+      for (let ix = 0; ix <= GX; ix++) {
         grid[ix] = [];
-        const x = -RANGE + (2 * RANGE * ix) / G;
-        for (let iz = 0; iz <= G; iz++) {
-          const z = -RANGE + (2 * RANGE * iz) / G;
+        const x = -RANGE_X + (2 * RANGE_X * ix) / GX;
+        for (let iz = 0; iz <= GZ; iz++) {
+          const z = -RANGE_Z + (2 * RANGE_Z * iz) / GZ;
           const y = compiled.fn(x, z);
-          grid[ix][iz] = Number.isFinite(y) && Math.abs(y) <= RANGE * 1.25 ? y : null;
+          grid[ix][iz] = Number.isFinite(y) && Math.abs(y) <= RANGE_Y * 1.25 ? y : null;
         }
       }
       const addEdge = (x1, y1, z1, x2, y2, z2) => {
-        if (y1 === null || y2 === null || Math.abs(y1 - y2) > RANGE * 1.4) return;
-        const cy1 = Math.max(-RANGE, Math.min(RANGE, y1));
-        const cy2 = Math.max(-RANGE, Math.min(RANGE, y2));
+        if (y1 === null || y2 === null || Math.abs(y1 - y2) > RANGE_Y * 1.4) return;
+        const cy1 = Math.max(-RANGE_Y, Math.min(RANGE_Y, y1));
+        const cy2 = Math.max(-RANGE_Y, Math.min(RANGE_Y, y2));
         pts.push(x1 * SCALE, cy1 * SCALE, z1 * SCALE, x2 * SCALE, cy2 * SCALE, z2 * SCALE);
-        heightColor(cy1 / RANGE, c);
+        heightColor(cy1 / RANGE_Y, c);
         cols.push(c.r, c.g, c.b);
-        heightColor(cy2 / RANGE, c);
+        heightColor(cy2 / RANGE_Y, c);
         cols.push(c.r, c.g, c.b);
       };
-      for (let ix = 0; ix <= G; ix++) {
-        const x = -RANGE + (2 * RANGE * ix) / G;
-        const xNext = -RANGE + (2 * RANGE * (ix + 1)) / G;
-        for (let iz = 0; iz <= G; iz++) {
-          const z = -RANGE + (2 * RANGE * iz) / G;
-          const zNext = -RANGE + (2 * RANGE * (iz + 1)) / G;
-          if (ix < G) addEdge(x, grid[ix][iz], z, xNext, grid[ix + 1][iz], z);
-          if (iz < G) addEdge(x, grid[ix][iz], z, x, grid[ix][iz + 1], zNext);
+      for (let ix = 0; ix <= GX; ix++) {
+        const x = -RANGE_X + (2 * RANGE_X * ix) / GX;
+        const xNext = -RANGE_X + (2 * RANGE_X * (ix + 1)) / GX;
+        for (let iz = 0; iz <= GZ; iz++) {
+          const z = -RANGE_Z + (2 * RANGE_Z * iz) / GZ;
+          const zNext = -RANGE_Z + (2 * RANGE_Z * (iz + 1)) / GZ;
+          if (ix < GX) addEdge(x, grid[ix][iz], z, xNext, grid[ix + 1][iz], z);
+          if (iz < GZ) addEdge(x, grid[ix][iz], z, x, grid[ix][iz + 1], zNext);
         }
       }
     }
@@ -540,7 +556,7 @@
     if (vrSideBtn && vrSideBtnText) {
       const isLhs = editSide === 'lhs';
       vrSideBtn.setAttribute('color', isLhs ? '#7c3aed' : '#2563eb');
-      vrSideBtnText.setAttribute('value', isLhs ? 'Edit: KIRI (y =)' : 'Edit: KANAN (= rhs)');
+      vrSideBtnText.setAttribute('value', isLhs ? 'Kiri (y =)' : 'Kanan (= rhs)');
     }
 
     const inpL = document.getElementById('graph-lhs');
@@ -650,8 +666,8 @@
     const station = document.getElementById('vr-graph-station');
     if (!station) return;
 
-    // 1. Panel Kalkulator 3D (Kiri)
-    const panel = el('a-entity', { position: '-0.82 0 0' }, station);
+    // 1. Panel Kalkulator 3D (Kiri, diseimbangkan di tengah bersama hologram lebar)
+    const panel = el('a-entity', { position: '-2.92 0.06 0', rotation: '0 20 0' }, station);
     el('a-box', { width: 1.68, height: 2.24, depth: 0.08, color: '#0f172a' }, panel);
     teks(panel, { x: -0.76, y: 0.99, w: 1.5, size: 0.052, color: '#38bdf8', value: 'GRAFIK 2D & 3D (KALKULATOR)' });
     vrStatus = teks(panel, { x: -0.76, y: 0.88, w: 1.52, size: 0.035, color: '#34d399', value: statusText });
@@ -660,8 +676,8 @@
     el('a-plane', { position: '0 0.70 0.05', width: 1.54, height: 0.17, color: '#020617' }, panel);
     vrDisplay = teks(panel, { x: -0.72, y: 0.70, w: 1.44, size: 0.042, color: '#f8fafc', value: formattedEquation() });
 
-    // Baris kontrol sisi: [Edit: KANAN (= rhs)] [Reset y =]
-    vrSideBtn = tombol(panel, -0.27, 0.52, 0.98, 0.13, 'Edit: KANAN (= rhs)', '#2563eb', () => toggleEditSide(), 0.035);
+    // Baris kontrol sisi: [Kanan (= rhs)] [Reset y =]
+    vrSideBtn = tombol(panel, -0.27, 0.52, 0.98, 0.13, 'Kanan (= rhs)', '#2563eb', () => toggleEditSide(), 0.035);
     vrSideBtnText = vrSideBtn._label;
     tombol(panel, 0.50, 0.52, 0.52, 0.13, 'Reset y =', '#475569', resetLhs, 0.035);
 
@@ -683,25 +699,33 @@
     });
 
     // Tombol besar PLOT
-    tombol(panel, 0, -0.73, 1.54, 0.17, 'PLOT GRAFIK', '#059669', () => plot(), 0.045);
+    tombol(panel, 0, -0.73, 1.54, 0.17, 'PLOT', '#059669', () => plot(), 0.05);
 
     teks(panel, {
-      x: 0, y: -0.96, w: 1.54, size: 0.031, color: '#94a3b8', anchor: 'center', align: 'center',
-      value: 'Domain [-4, 4] | x = 2D | x & y = Implisit | x & z = 3D'
+      x: 0, y: -0.96, w: 1.54, size: 0.030, color: '#94a3b8', anchor: 'center', align: 'center',
+      value: 'X [-8,8] Y,Z [-4,4] | x=2D | x,y=Implisit | x,z=3D'
     });
 
-    // 2. Hologram Kubus Koordinat 3D
-    const stage = el('a-entity', { position: '0.72 0 0.15' }, station);
-    el('a-box', { position: '0 -0.66 0', width: 1.32, height: 0.08, depth: 1.32, color: '#0f172a' }, stage);
-    teks(stage, { x: 0, y: -0.66, z: 0.67, w: 1.2, size: 0.036, color: '#94a3b8', anchor: 'center', align: 'center', value: 'Hologram Plot [-4..4]' });
-    teks(stage, { x: 0.65, y: 0.02, z: 0, w: 0.4, size: 0.05, color: '#f87171', anchor: 'center', align: 'center', value: '+X' });
-    teks(stage, { x: 0, y: 0.66, z: 0, w: 0.4, size: 0.05, color: '#4ade80', anchor: 'center', align: 'center', value: '+Y' });
-    teks(stage, { x: 0, y: 0.02, z: 0.65, w: 0.4, size: 0.05, color: '#60a5fa', anchor: 'center', align: 'center', value: '+Z' });
+    // 2. Hologram Kotak Koordinat 3D (Rasio 1:1:1 murni, domain X [-8,8], Y [-4,4], Z [-4,4])
+    const stage = el('a-entity', { position: '0.97 0 -0.55' }, station);
+    const baseW = HALF_X * 2 + 0.14;
+    const baseD = HALF_Z * 2 + 0.14;
+    const baseY = -(HALF_Y + 0.06);
+    el('a-box', { position: '0 ' + baseY + ' 0', width: baseW, height: 0.08, depth: baseD, color: '#0f172a' }, stage);
+    teks(stage, { x: HALF_X + 0.14, y: 0.04, z: 0, w: 0.75, size: 0.075, color: '#f87171', anchor: 'center', align: 'center', value: '+X' });
+    teks(stage, { x: 0, y: HALF_Y + 0.09, z: 0, w: 0.75, size: 0.075, color: '#4ade80', anchor: 'center', align: 'center', value: '+Y' });
+    teks(stage, { x: 0, y: 0.04, z: HALF_Z + 0.12, w: 0.75, size: 0.075, color: '#60a5fa', anchor: 'center', align: 'center', value: '+Z' });
 
     const plotRoot = el('a-entity', { id: 'vr-graph-plot' }, stage);
     plotGroup = plotRoot.object3D;
     buildAxesAndGrid(plotGroup);
     plot(lhsExpr, rhsExpr, true);
+  }
+
+  function setVRActive(aktif) {
+    vrAktif = !!aktif;
+    vrButtons.forEach((btn) => btn.classList.toggle('clickable', vrAktif));
+    refreshRaycasters();
   }
 
   function refreshRaycasters() {
@@ -732,7 +756,7 @@
     });
   }
 
-  window.Grafik3D = { plot, clearPlot, toggleHudBox, toggleEditSide, resetLhs, compileFormula, compileEquation };
+  window.Grafik3D = { plot, clearPlot, toggleHudBox, toggleEditSide, resetLhs, compileFormula, compileEquation, setVRActive };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

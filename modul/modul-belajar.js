@@ -33,6 +33,7 @@
   };
 
   let progress = {};
+  let vrAktif = false;
   try { progress = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) { progress = {}; }
   function simpanProgress() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (e) { /* mode privat */ }
@@ -461,7 +462,7 @@
   function aturTombol(b, opsi) {
     b.tampil = !!opsi;
     b.plane.setAttribute('visible', b.tampil);
-    b.plane.classList.toggle('clickable', b.tampil);
+    b.plane.classList.toggle('clickable', b.tampil && vrAktif);
     if (!b.tampil) { b.plane.object3D && b.plane.object3D.scale.set(1, 1, 1); return; }
     b.label.setAttribute('value', teksVR(opsi.label));
     b.label.setAttribute('color', opsi.textColor || '#ffffff');
@@ -768,6 +769,12 @@
   // ------------------------------------------------------------------
   // Init
   // ------------------------------------------------------------------
+  function setVRActive(aktif) {
+    vrAktif = !!aktif;
+    renderVR();
+    segarkanRaycaster();
+  }
+
   function init() {
     buildVR();
     renderVR();
@@ -775,7 +782,8 @@
 
   window.ModulBelajar = {
     buka, tutup, pilihModul, keDaftarModul, keDaftarBab, bukaBab, gantiTab, halaman,
-    pilihOpsi, cekJawaban, lanjutSoal, togglePetunjuk, ulangiSoal, resetSemua, babBerikutnya, dengarkanBagian, toggleVisual
+    pilihOpsi, cekJawaban, lanjutSoal, togglePetunjuk, ulangiSoal, resetSemua, babBerikutnya, dengarkanBagian, toggleVisual,
+    setVRActive
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
