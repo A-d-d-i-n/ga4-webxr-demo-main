@@ -149,18 +149,18 @@
     <!-- TAB 1: BERANDA (Welcome Scratchpad, AI Tutor, & Props) -->
     <a-entity id="tab-scene-beranda" visible="true">
       <!-- Papan Utama Beranda & Panduan Kendali -->
-      <a-box position="0 1.75 -3.2" width="3.6" height="2.1" depth="0.08" color="#0f172a">
+      <a-box position="0 1.82 -3.2" width="3.6" height="2.36" depth="0.08" color="#0f172a">
         <!-- Judul Utama Tebal & Besar -->
-        <a-plane position="0 0.84 0.045" width="3.36" height="0.24"
+        <a-plane position="0 0.96 0.045" width="3.36" height="0.24"
                  bold-title-banner="text: MODUL GEOMETRI &amp; SCRATCHPAD 3D; color: #f8fafc; bg: #0f172a; fontSize: 64"></a-plane>
-        <a-plane position="0 0.69 0.045" width="3.32" height="0.008" color="#38bdf8"></a-plane>
+        <a-plane position="0 0.82 0.045" width="3.32" height="0.008" color="#38bdf8"></a-plane>
 
         <!-- Deskripsi Formal -->
-        <a-text value="Gambarkan vektor, kurva, atau sketsa geometri tiga dimensi menggunakan stylus virtual di depan papan.\n\nIkuti panduan kendali resmi di bawah ini untuk navigasi dan menggambar:"
-                position="0 0.54 0.05" align="center" anchor="center" width="3.3" wrap-count="78" color="#e2e8f0"></a-text>
+        <a-text value="\nGambarkan vektor, kurva, atau sketsa geometri tiga dimensi menggunakan stylus virtual di depan papan.\n\n\nIkuti panduan kendali resmi di bawah ini untuk navigasi dan menggambar:"
+                position="0 0.57 0.05" align="center" anchor="center" width="3.3" wrap-count="78" color="#e2e8f0"></a-text>
 
         <!-- Kartu 1: Laptop Movement (WASD) -->
-        <a-entity position="-1.245 -0.14 0.045">
+        <a-entity position="-1.245 -0.22 0.045">
           <a-plane width="0.78" height="1.04" color="#020617"></a-plane>
           <a-plane position="0 0.45 0.005" width="0.78" height="0.13" color="#0369a1"></a-plane>
           <a-text value="LAPTOP · NAVIGASI" position="0 0.45 0.015" align="center" anchor="center" width="1.1" color="#f8fafc"></a-text>
@@ -170,7 +170,7 @@
         </a-entity>
 
         <!-- Kartu 2: Laptop Draw (SPACE) -->
-        <a-entity position="-0.415 -0.14 0.045">
+        <a-entity position="-0.415 -0.22 0.045">
           <a-plane width="0.78" height="1.04" color="#020617"></a-plane>
           <a-plane position="0 0.45 0.005" width="0.78" height="0.13" color="#0369a1"></a-plane>
           <a-text value="LAPTOP · MENGGAMBAR" position="0 0.45 0.015" align="center" anchor="center" width="1.1" color="#f8fafc"></a-text>
@@ -180,7 +180,7 @@
         </a-entity>
 
         <!-- Kartu 3: VR Draw (Trigger / Grip) -->
-        <a-entity position="0.415 -0.14 0.045">
+        <a-entity position="0.415 -0.22 0.045">
           <a-plane width="0.78" height="1.04" color="#020617"></a-plane>
           <a-plane position="0 0.45 0.005" width="0.78" height="0.13" color="#047857"></a-plane>
           <a-text value="VR HEADSET · GAMBAR" position="0 0.45 0.015" align="center" anchor="center" width="1.1" color="#f8fafc"></a-text>
@@ -190,7 +190,7 @@
         </a-entity>
 
         <!-- Kartu 4: VR Movement (Joystick) -->
-        <a-entity position="1.245 -0.14 0.045">
+        <a-entity position="1.245 -0.22 0.045">
           <a-plane width="0.78" height="1.04" color="#020617"></a-plane>
           <a-plane position="0 0.45 0.005" width="0.78" height="0.13" color="#6d28d9"></a-plane>
           <a-text value="VR HEADSET · GERAK" position="0 0.45 0.015" align="center" anchor="center" width="1.1" color="#f8fafc"></a-text>
@@ -201,7 +201,7 @@
 
         <!-- Catatan Formal Penghapusan Coretan -->
         <a-text value="Penghapusan Coretan: Tekan tombol A / B pada controller VR kanan atau klik Hapus Coretan di HUD. Berpindah tab otomatis membersihkan kanvas."
-                position="0 -0.84 0.05" align="center" anchor="center" width="3.3" wrap-count="84" color="#94a3b8"></a-text>
+                position="0 -0.96 0.05" align="center" anchor="center" width="3.3" wrap-count="84" color="#94a3b8"></a-text>
       </a-box>
 
       <!-- Papan Log Chat AI (Kanan, melengkung U menghadap pengguna) -->
@@ -761,7 +761,7 @@
       mkEl('a-box', { width: 1.86, height: 1.04, depth: 0.06, color: '#0f172a' }, panel);
       mkEl('a-plane', {
         position: '0 0.40 0.036', width: 1.74, height: 0.15,
-        'bold-title-banner': 'text: PENGATURAN PENA; color: #f8fafc; bg: #0f172a; fontSize: 64; width: 1024; height: 120'
+        'bold-title-banner': 'text: PENGATURAN PENA; color: #f8fafc; bg: #0f172a; fontSize: 50; width: 1024; height: 120'
       }, panel);
       mkEl('a-plane', { position: '0 0.30 0.035', width: 1.74, height: 0.008, color: '#38bdf8' }, panel);
       vrInkStatusText = mkEl('a-text', {
