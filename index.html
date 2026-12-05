@@ -85,7 +85,7 @@
     </a-entity>
 
     <!-- Wadah Garis 3D Sketch -->
-    <a-entity id="sketch-container"></a-entity>
+    <a-entity id="sketch-container" stroke-drawer></a-entity>
 
     <!-- PLAYER RIG (Mendukung Laptop & VR Headset sekaligus) -->
     <a-entity id="rig" position="0 0 0.5">
@@ -177,8 +177,12 @@
       }
     });
 
-    let drawMode = null; // 'desktop' atau 'vr'
-    let lastPos = null;
+    let desktopDraw = false;
+    let vrTriggerEvt = false;
+    let vrGripEvt = false;
+    let vrTriggerAnalog = false;
+    let vrGripAnalog = false;
+
     const container = document.getElementById('sketch-container');
     const handPenDesktop = document.getElementById('hand-pen-desktop');
     const tipDesktop = document.getElementById('pen-tip-desktop');
@@ -186,30 +190,135 @@
     const leftHand = document.getElementById('left-hand');
     const rightHand = document.getElementById('right-hand');
 
+    // Komponen Menggambar 3D: pakai single WebGL BufferGeometry (LineSegments) & 90Hz tick + analog trigger
+    AFRAME.registerComponent('stroke-drawer', {
+      init: function () {
+        this.MAX_VERTS = 40000; // 20.000 segmen per chunk
+        this.mat = new THREE.LineBasicMaterial({ color: 0x38bdf8 });
+        this.chunks = [];
+        this.currPos = new THREE.Vector3();
+        this.lastPos = null;
+        this.addChunk();
+      },
+      addChunk: function () {
+        const positions = new Float32Array(this.MAX_VERTS * 3);
+        const geo = new THREE.BufferGeometry();
+        const attr = new THREE.BufferAttribute(positions, 3);
+        attr.setUsage(THREE.DynamicDrawUsage);
+        geo.setAttribute('position', attr);
+        geo.setDrawRange(0, 0);
+        const mesh = new THREE.LineSegments(geo, this.mat);
+        mesh.frustumCulled = false;
+        this.el.object3D.add(mesh);
+        const chunk = { mesh, geo, attr, positions, count: 0 };
+        this.chunks.push(chunk);
+        return chunk;
+      },
+      addSegment: function (a, b) {
+        let chunk = this.chunks[this.chunks.length - 1];
+        if (chunk.count + 2 > this.MAX_VERTS) chunk = this.addChunk();
+        const i = chunk.count * 3;
+        chunk.positions[i] = a.x;
+        chunk.positions[i + 1] = a.y;
+        chunk.positions[i + 2] = a.z;
+        chunk.positions[i + 3] = b.x;
+        chunk.positions[i + 4] = b.y;
+        chunk.positions[i + 5] = b.z;
+        chunk.count += 2;
+        chunk.attr.needsUpdate = true;
+        chunk.geo.setDrawRange(0, chunk.count);
+      },
+      clear: function () {
+        while (this.chunks.length > 1) {
+          const old = this.chunks.pop();
+          this.el.object3D.remove(old.mesh);
+          old.geo.dispose();
+        }
+        const first = this.chunks[0];
+        first.count = 0;
+        first.geo.setDrawRange(0, 0);
+        this.lastPos = null;
+      },
+      tick: function () {
+        const tc = rightHand && (rightHand.components['tracked-controls'] || rightHand.components['tracked-controls-webxr']);
+        const gp = tc && tc.controller && tc.controller.gamepad;
+        if (gp && gp.buttons) {
+          const tBtn = gp.buttons[0];
+          const gBtn = gp.buttons[1];
+          if (tBtn) {
+            const val = tBtn.value || 0;
+            if (!vrTriggerAnalog && (val > 0.35 || tBtn.pressed)) {
+              const ray = rightHand.components && rightHand.components.raycaster;
+              const pointingUI = ray && ray.intersectedEls && ray.intersectedEls.length > 0;
+              if (!pointingUI) vrTriggerAnalog = true;
+            } else if (vrTriggerAnalog && val < 0.15 && !tBtn.pressed) {
+              vrTriggerAnalog = false;
+            }
+          }
+          if (gBtn) {
+            const val = gBtn.value || 0;
+            if (!vrGripAnalog && (val > 0.35 || gBtn.pressed)) vrGripAnalog = true;
+            else if (vrGripAnalog && val < 0.15 && !gBtn.pressed) vrGripAnalog = false;
+          }
+        }
+
+        const vrActive = vrGripAnalog || vrTriggerAnalog || vrGripEvt || vrTriggerEvt;
+        const activeTip = desktopDraw ? tipDesktop : (vrActive ? tipVR : null);
+        if (!activeTip) {
+          this.lastPos = null;
+          return;
+        }
+
+        activeTip.object3D.updateMatrixWorld(true);
+        activeTip.object3D.getWorldPosition(this.currPos);
+
+        if (!this.lastPos) {
+          this.lastPos = this.currPos.clone();
+          return;
+        }
+
+        const dist = this.lastPos.distanceTo(this.currPos);
+        if (dist >= 0.004 && dist < 0.5) {
+          this.addSegment(this.lastPos, this.currPos);
+          this.lastPos.copy(this.currPos);
+        } else if (dist >= 0.5) {
+          this.lastPos.copy(this.currPos);
+        }
+      }
+    });
+
     // 1. Kontrol Laptop (Spasi untuk gambar, diabaikan saat mengetik di input chat)
     window.addEventListener('keydown', (e) => {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
       if (e.code === 'Space') {
         e.preventDefault();
-        drawMode = 'desktop';
+        desktopDraw = true;
         handPenDesktop.setAttribute('visible', 'true');
       }
     });
     window.addEventListener('keyup', (e) => {
       if (e.code === 'Space') {
-        drawMode = null;
-        lastPos = null;
+        desktopDraw = false;
         handPenDesktop.setAttribute('visible', 'false');
       }
+    });
+    window.addEventListener('blur', () => {
+      desktopDraw = false;
+      vrTriggerEvt = false;
+      vrGripEvt = false;
+      vrTriggerAnalog = false;
+      vrGripAnalog = false;
+      handPenDesktop.setAttribute('visible', 'false');
     });
 
     // 2. Kontrol VR Controller (Grip = Gambar bebas, Trigger = Klik UI / Gambar jika ruang kosong, A/B = Hapus, X = AI)
     rightHand.addEventListener('gripdown', () => {
       unlockAudio();
-      drawMode = 'vr';
+      vrGripEvt = true;
     });
     rightHand.addEventListener('gripup', () => {
-      if (drawMode === 'vr') { drawMode = null; lastPos = null; }
+      vrGripEvt = false;
+      vrGripAnalog = false;
     });
     rightHand.addEventListener('triggerdown', () => {
       unlockAudio();
@@ -218,10 +327,11 @@
         // Sedang menunjuk tombol 3D UI: biarkan laser-controls melakukan klik tanpa mencoret
         return;
       }
-      drawMode = 'vr';
+      vrTriggerEvt = true;
     });
     rightHand.addEventListener('triggerup', () => {
-      if (drawMode === 'vr') { drawMode = null; lastPos = null; }
+      vrTriggerEvt = false;
+      vrTriggerAnalog = false;
     });
     rightHand.addEventListener('abuttondown', hapusCoretan);
     rightHand.addEventListener('bbuttondown', hapusCoretan);
@@ -253,29 +363,11 @@
       });
     }
 
-    // Loop Menggambar 3D
-    setInterval(() => {
-      if (!drawMode) return;
-      const tipPos = new THREE.Vector3();
-      if (drawMode === 'desktop') {
-        tipDesktop.object3D.getWorldPosition(tipPos);
-      } else if (drawMode === 'vr') {
-        tipVR.object3D.getWorldPosition(tipPos);
+    function hapusCoretan() {
+      if (container && container.components && container.components['stroke-drawer']) {
+        container.components['stroke-drawer'].clear();
       }
-
-      if (lastPos && lastPos.distanceTo(tipPos) > 0.015) {
-        const line = document.createElement('a-entity');
-        line.setAttribute('line', {
-          start: `${lastPos.x} ${lastPos.y} ${lastPos.z}`,
-          end: `${tipPos.x} ${tipPos.y} ${tipPos.z}`,
-          color: '#38bdf8'
-        });
-        container.appendChild(line);
-      }
-      lastPos = tipPos.clone();
-    }, 20);
-
-    function hapusCoretan() { container.innerHTML = ''; }
+    }
 
     // Fitur Simulasi AI Chat, Log & TTS
     let logText = "LOG PERCAKAPAN AI:\n-------------------\n";
