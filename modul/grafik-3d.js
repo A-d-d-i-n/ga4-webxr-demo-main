@@ -356,6 +356,15 @@
     }
   }
 
+  const PLOT_OFFSETS = [[0, 0, 0], [0.006, 0, 0], [-0.006, 0, 0], [0, 0.006, 0], [0, 0, 0.006]];
+  function pushPlotSegment(pts, cols, x1, y1, z1, x2, y2, z2, r1, g1, b1, r2, g2, b2) {
+    for (let o = 0; o < PLOT_OFFSETS.length; o++) {
+      const [dx, dy, dz] = PLOT_OFFSETS[o];
+      pts.push(x1 + dx, y1 + dy, z1 + dz, x2 + dx, y2 + dy, z2 + dz);
+      cols.push(r1, g1, b1, r2, g2, b2);
+    }
+  }
+
   function buildAxesAndGrid(parentObj) {
     const pts = [];
     const cols = [];
@@ -367,44 +376,54 @@
     const hx = HALF_X;
     const hy = HALF_Y;
     const hz = HALF_Z;
+
+    // Grid lantai XZ (y = 0) tegas dengan garis mayor setiap 2 satuan
     for (let vx = -RANGE_X; vx <= RANGE_X; vx++) {
       const px = vx * SCALE;
-      const gCol = vx === 0 ? 0.35 : 0.18;
-      pushSeg(px, 0, -hz, px, 0, hz, gCol, gCol + 0.05, gCol + 0.14);
+      const major = vx % 2 === 0;
+      const r = major ? 0.48 : 0.34, g = major ? 0.68 : 0.50, b = major ? 0.92 : 0.72;
+      pushSeg(px, 0, -hz, px, 0, hz, r, g, b);
+      if (major) pushSeg(px, 0.004, -hz, px, 0.004, hz, r, g, b);
     }
     for (let vz = -RANGE_Z; vz <= RANGE_Z; vz++) {
       const pz = vz * SCALE;
-      const gCol = vz === 0 ? 0.35 : 0.18;
-      pushSeg(-hx, 0, pz, hx, 0, pz, gCol, gCol + 0.05, gCol + 0.14);
+      const major = vz % 2 === 0;
+      const r = major ? 0.48 : 0.34, g = major ? 0.68 : 0.50, b = major ? 0.92 : 0.72;
+      pushSeg(-hx, 0, pz, hx, 0, pz, r, g, b);
+      if (major) pushSeg(-hx, 0.004, pz, hx, 0.004, pz, r, g, b);
     }
 
-    const b = 0.25;
-    [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].forEach(([x, z]) => pushSeg(x, -hy, z, x, hy, z, b, b + 0.08, b + 0.18));
+    // Rangka sudut kotak akuarium plotter
+    const fr = 0.45, fg = 0.65, fb = 0.88;
+    [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].forEach(([x, z]) => pushSeg(x, -hy, z, x, hy, z, fr, fg, fb));
     [-hy, hy].forEach((y) => {
-      pushSeg(-hx, y, -hz, hx, y, -hz, b, b + 0.08, b + 0.18);
-      pushSeg(hx, y, -hz, hx, y, hz, b, b + 0.08, b + 0.18);
-      pushSeg(hx, y, hz, -hx, y, hz, b, b + 0.08, b + 0.18);
-      pushSeg(-hx, y, hz, -hx, y, -hz, b, b + 0.08, b + 0.18);
+      pushSeg(-hx, y, -hz, hx, y, -hz, fr, fg, fb);
+      pushSeg(hx, y, -hz, hx, y, hz, fr, fg, fb);
+      pushSeg(hx, y, hz, -hx, y, hz, fr, fg, fb);
+      pushSeg(-hx, y, hz, -hx, y, -hz, fr, fg, fb);
     });
 
-    pushSeg(-hx, 0, 0, hx, 0, 0, 0.95, 0.35, 0.35);
-    pushSeg(0, -hy, 0, 0, hy, 0, 0.25, 0.9, 0.55);
-    pushSeg(0, 0, -hz, 0, 0, hz, 0.35, 0.65, 0.98);
+    // Sumbu utama X (merah), Y (hijau), Z (biru) tebal + garis skala satuan
+    pushPlotSegment(pts, cols, -hx, 0, 0, hx, 0, 0, 1.0, 0.32, 0.32, 1.0, 0.32, 0.32);
+    pushPlotSegment(pts, cols, 0, -hy, 0, 0, hy, 0, 0.25, 1.0, 0.55, 0.25, 1.0, 0.55);
+    pushPlotSegment(pts, cols, 0, 0, -hz, 0, 0, hz, 0.35, 0.72, 1.0, 0.35, 0.72, 1.0);
+
+    const tick = 0.055;
+    for (let vx = -RANGE_X; vx <= RANGE_X; vx++) {
+      if (vx !== 0) pushSeg(vx * SCALE, -tick, 0, vx * SCALE, tick, 0, 1.0, 0.45, 0.45);
+    }
+    for (let vy = -RANGE_Y; vy <= RANGE_Y; vy++) {
+      if (vy !== 0) pushSeg(-tick, vy * SCALE, 0, tick, vy * SCALE, 0, 0.35, 1.0, 0.65);
+    }
+    for (let vz = -RANGE_Z; vz <= RANGE_Z; vz++) {
+      if (vz !== 0) pushSeg(0, -tick, vz * SCALE, 0, tick, vz * SCALE, 0.45, 0.78, 1.0);
+    }
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-    const mat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.78 });
+    const mat = new THREE.LineBasicMaterial({ vertexColors: true });
     parentObj.add(new THREE.LineSegments(geo, mat));
-  }
-
-  const PLOT_OFFSETS = [[0, 0, 0], [0.006, 0, 0], [-0.006, 0, 0], [0, 0.006, 0], [0, 0, 0.006]];
-  function pushPlotSegment(pts, cols, x1, y1, z1, x2, y2, z2, r1, g1, b1, r2, g2, b2) {
-    for (let o = 0; o < PLOT_OFFSETS.length; o++) {
-      const [dx, dy, dz] = PLOT_OFFSETS[o];
-      pts.push(x1 + dx, y1 + dy, z1 + dz, x2 + dx, y2 + dy, z2 + dz);
-      cols.push(r1, g1, b1, r2, g2, b2);
-    }
   }
 
   // Marching Squares untuk persamaan implisit 2D: f(x, y) = 0
