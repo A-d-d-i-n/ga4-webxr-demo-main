@@ -716,10 +716,13 @@
     const baseD = HALF_Z * 2 + 0.14;
     const baseY = -(HALF_Y + 0.06);
     el('a-box', { position: '0 ' + baseY + ' 0', width: baseW, height: 0.08, depth: baseD, color: '#0f172a' }, stage);
-    // Kaca gelap transparan di belakang kotak hologram agar garis kurva kontras & jelas
-    el('a-plane', {
-      position: '0 0 ' + (-(HALF_Z + 0.02)), width: HALF_X * 2, height: HALF_Y * 2,
-      material: 'color: #020617; opacity: 0.58; transparent: true; side: double; depthWrite: false'
+    // Kaca gelap transparan menyelubungi seluruh kotak plotter (efek akuarium kaca gelap)
+    el('a-box', {
+      position: '0 0 0',
+      width: HALF_X * 2,
+      height: HALF_Y * 2,
+      depth: HALF_Z * 2,
+      material: 'color: #020617; opacity: 0.28; transparent: true; side: double; depthWrite: false'
     }, stage);
     teks(stage, { x: HALF_X + 0.14, y: 0.04, z: 0, w: 0.75, size: 0.075, color: '#f87171', anchor: 'center', align: 'center', value: '+X' });
     teks(stage, { x: 0, y: HALF_Y + 0.09, z: 0, w: 0.75, size: 0.075, color: '#4ade80', anchor: 'center', align: 'center', value: '+Y' });
