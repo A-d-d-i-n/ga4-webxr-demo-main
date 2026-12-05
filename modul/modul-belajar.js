@@ -28,7 +28,8 @@
     dicek: false,      // soal saat ini sudah dicek
     jawaban: [],       // jawaban yang sudah dicek, per soal
     petunjuk: false,
-    selesai: false
+    selesai: false,
+    visualAfter: {}
   };
 
   let progress = {};
@@ -43,6 +44,7 @@
   const kunciBab = (mi, bi) => MODUL[mi].id + '/' + MODUL[mi].bab[bi].id;
   const progBab = (mi, bi) => progress[kunciBab(mi, bi)] || null;
   const jumlahBabSelesai = (mi) => MODUL[mi].bab.filter((_, bi) => progBab(mi, bi)).length;
+  const visualKunci = (i) => S.b + ':' + i;
 
   function skor() {
     return S.jawaban.reduce((n, a, i) => n + (a === bab().soal[i].jawaban ? 1 : 0), 0);
@@ -88,6 +90,7 @@
     if (S.aktif !== kunci) {
       S.aktif = kunci;
       S.page = 0;
+      S.visualAfter = {};
       resetSoal();
     }
     S.view = 'bab';
@@ -152,6 +155,14 @@
 
   function ulangiSoal() { resetSoal(); S.tab = 'soal'; render(true); }
 
+  function toggleVisual(i) {
+    const k = visualKunci(i);
+    const next = !S.visualAfter[k];
+    S.visualAfter[k] = next;
+    if (typeof window.playTone === 'function') window.playTone(next ? 523.25 : 392.0, 0.14);
+    render();
+  }
+
   function adaProgres(mi) {
     const done = mi !== undefined ? jumlahBabSelesai(mi) : Object.keys(progress).length;
     return done > 0 || S.jawaban.length > 0 || S.selesai;
@@ -163,6 +174,7 @@
     S.aktif = null;
     S.page = 0;
     S.tab = 'materi';
+    S.visualAfter = {};
     resetSoal();
     render(true);
   }
@@ -184,7 +196,10 @@
   function dengarkanBagian(i) {
     const sec = bab().materi[i];
     const bagian = [sec.judul + '.', sec.isi];
-    if (sec.contoh && sec.contoh.length) bagian.push('Contoh: ' + sec.contoh.join('. '));
+    if (sec.visualInteraktif) bagian.push('Contoh: ' + sec.visualInteraktif.sesudah.teks);
+    if (sec.contoh && sec.contoh.length) {
+      bagian.push((sec.visualInteraktif ? '' : 'Contoh: ') + sec.contoh.join('. '));
+    }
     if (sec.tips) bagian.push('Tips: ' + sec.tips);
     dengarkan(bagian.join(' ').replace(/×/g, ' kali ').replace(/ : /g, ' dibagi ').replace(/ - /g, ' dikurangi '));
   }
@@ -258,13 +273,31 @@
     return ['Langkah 2 dari 3 · Latihan soal ' + dijawab + '/' + n, 33 + Math.round(dijawab / n * 57)];
   }
 
+  function renderVisual2D(vi, i) {
+    const after = !!S.visualAfter[visualKunci(i)];
+    const state = after ? vi.sesudah : vi.sebelum;
+    const op = state.operator || '';
+    const groupsHtml = state.kelompok.map((g, gi) => {
+      const isGone = after && state.redupAkhir && gi === state.kelompok.length - 1;
+      const cls = isGone ? ' gone' : (after ? ' combined' : '');
+      const sep = (gi > 0 && op) ? '<span class="mb-stage-op">' + esc(op) + '</span>' : '';
+      return sep + '<div class="mb-group' + cls + '">' + esc(g) + '</div>';
+    }).join('');
+    return '<div class="mb-stage">' +
+      '<div class="mb-stage-row" aria-hidden="true">' + groupsHtml + '</div>' +
+      '<div class="mb-stage-caption">' + esc(state.teks) + '</div>' +
+      '<button type="button" class="mb-btn-secondary" onclick="ModulBelajar.toggleVisual(' + i + ')">' +
+      (after ? '&#8617; ' : '&#10024; ') + esc(state.tombol) + '</button></div>';
+  }
+
   function panelMateri() {
     let h = '';
     bab().materi.forEach((sec, i) => {
       h += '<div class="mb-section"><div class="mb-section-head"><h3>' + (i + 1) + '. ' + esc(sec.judul) + '</h3>' +
         '<button class="mb-listen" onclick="ModulBelajar.dengarkanBagian(' + i + ')">&#128264; Dengarkan</button></div>' +
         '<p>' + esc(sec.isi) + '</p>';
-      if (sec.visual) h += '<div class="mb-visual" aria-hidden="true">' + esc(sec.visual) + '</div>';
+      if (sec.visualInteraktif) h += renderVisual2D(sec.visualInteraktif, i);
+      else if (sec.visual) h += '<div class="mb-visual" aria-hidden="true">' + esc(sec.visual) + '</div>';
       if (sec.contoh && sec.contoh.length) {
         h += '<div class="mb-example"><div class="mb-example-label">Contoh</div>' +
           sec.contoh.map((c) => '<div class="line">' + esc(c) + '</div>').join('') + '</div>';
@@ -465,6 +498,12 @@
     vr.isiJudul = teks(board, { x: -hw + 0.15, y: 0.56, w: 2.3, size: 0.05, color: '#fbbf24', baseline: 'top' });
     vr.isi = teks(board, { x: -hw + 0.15, y: 0.42, w: 2.3, size: 0.044, color: '#e2e8f0', baseline: 'top' });
 
+    // Panggung visual 3D interaktif (untuk bagian materi yang memiliki visualInteraktif)
+    vr.visualStage = el('a-plane', { position: '0 -0.24 0.05', width: 2.25, height: 0.62, color: '#1e293b', visible: 'false' }, board);
+    vr.visualObjs = el('a-entity', { position: '0 0.09 0.04' }, vr.visualStage);
+    vr.visualCaption = teks(vr.visualStage, { x: 0, y: -0.17, z: 0.02, w: 2.1, size: 0.04, color: '#93c5fd', anchor: 'center', align: 'center', baseline: 'center' });
+    vr.visualBtn = tombol(board, 0, -0.71, 1.45, 0.2, 0.042);
+
     // Area soal
     vr.tanya = teks(board, { x: -hw + 0.15, y: 0.56, w: 2.3, size: 0.052, color: '#ffffff', baseline: 'top' });
     vr.opsi = [
@@ -486,8 +525,91 @@
   }
 
   function sembunyikanSemuaVR() {
-    vr.tabs.concat(vr.slots, vr.opsi, vr.nav).forEach((b) => aturTombol(b, null));
-    [vr.isiJudul, vr.isi, vr.tanya, vr.feedback].forEach((t) => t.setAttribute('value', ''));
+    vr.tabs.concat(vr.slots, vr.opsi, vr.nav, [vr.visualBtn]).forEach((b) => aturTombol(b, null));
+    [vr.isiJudul, vr.isi, vr.tanya, vr.feedback, vr.visualCaption].forEach((t) => t.setAttribute('value', ''));
+    vr.visualStage.setAttribute('visible', 'false');
+    vr.visualObjs.innerHTML = '';
+  }
+
+  function buatApelVR(p, x, y) {
+    const g = el('a-entity', { position: x + ' ' + y + ' 0' }, p);
+    el('a-sphere', { radius: 0.052, 'segments-width': 12, 'segments-height': 8, color: '#ef4444' }, g);
+    el('a-box', { position: '0 0.058 0', width: 0.012, height: 0.03, depth: 0.012, color: '#854d0e' }, g);
+    el('a-box', { position: '0.02 0.062 0', rotation: '0 0 -25', width: 0.032, height: 0.012, depth: 0.008, color: '#22c55e' }, g);
+  }
+
+  function buatBalonVR(p, x, y, color, pudar) {
+    const g = el('a-entity', { position: x + ' ' + y + ' 0' }, p);
+    el('a-sphere', {
+      radius: 0.052, 'segments-width': 12, 'segments-height': 8, color: color,
+      opacity: pudar ? 0.25 : 1, transparent: pudar ? 'true' : 'false'
+    }, g);
+    el('a-box', { position: '0 -0.08 0', width: 0.005, height: 0.065, depth: 0.005, color: pudar ? '#64748b' : '#e2e8f0', opacity: pudar ? 0.3 : 0.85 }, g);
+  }
+
+  function buatKueVR(p, x, y) {
+    el('a-cylinder', { position: x + ' ' + y + ' 0', rotation: '90 0 0', radius: 0.034, height: 0.016, 'segments-radial': 10, color: '#d97706' }, p);
+  }
+
+  function buatPotongKueVR(p, x, y) {
+    const g = el('a-entity', { position: x + ' ' + y + ' 0' }, p);
+    el('a-box', { width: 0.05, height: 0.045, depth: 0.022, color: '#f472b6' }, g);
+    el('a-box', { position: '0 0.024 0', width: 0.052, height: 0.012, depth: 0.024, color: '#fef3c7' }, g);
+  }
+
+  function renderVisualVR(sec, i) {
+    const vi = sec.visualInteraktif;
+    const after = !!S.visualAfter[visualKunci(i)];
+    const state = after ? vi.sesudah : vi.sebelum;
+    const p = vr.visualObjs;
+    p.innerHTML = '';
+    vr.visualStage.setAttribute('visible', 'true');
+
+    if (vi.jenis === 'apel') {
+      if (!after) {
+        el('a-plane', { position: '-0.48 0 -0.01', width: 0.62, height: 0.22, color: '#334155' }, p);
+        [-0.64, -0.48, -0.32].forEach((x) => buatApelVR(p, x, 0));
+        teks(p, { x: 0, y: 0, z: 0.01, w: 1.5, size: 0.09, color: '#38bdf8', anchor: 'center', align: 'center' }).setAttribute('value', '+');
+        el('a-plane', { position: '0.48 0 -0.01', width: 0.44, height: 0.22, color: '#334155' }, p);
+        [0.40, 0.56].forEach((x) => buatApelVR(p, x, 0));
+      } else {
+        el('a-plane', { position: '0 0 -0.01', width: 1.05, height: 0.22, color: '#065f46' }, p);
+        [-0.36, -0.18, 0, 0.18, 0.36].forEach((x) => buatApelVR(p, x, 0));
+      }
+    } else if (vi.jenis === 'balon') {
+      const warnaBalon = ['#ef4444', '#f59e0b', '#38bdf8', '#a855f7', '#10b981'];
+      [-0.44, -0.22, 0, 0.22, 0.44].forEach((x, idx) => {
+        const terbang = after && idx >= 3;
+        buatBalonVR(p, x, terbang ? 0.09 : 0.02, warnaBalon[idx], terbang);
+      });
+    } else if (vi.jenis === 'kue_kali') {
+      if (!after) {
+        [-0.66, 0, 0.66].forEach((cx) => {
+          el('a-plane', { position: cx + ' 0 -0.01', width: 0.44, height: 0.22, color: '#334155' }, p);
+          [cx - 0.09, cx + 0.09].forEach((x) => [0.045, -0.045].forEach((y) => buatKueVR(p, x, y)));
+        });
+        teks(p, { x: -0.33, y: 0, z: 0.01, w: 1.0, size: 0.08, color: '#38bdf8', anchor: 'center', align: 'center' }).setAttribute('value', '+');
+        teks(p, { x: 0.33, y: 0, z: 0.01, w: 1.0, size: 0.08, color: '#38bdf8', anchor: 'center', align: 'center' }).setAttribute('value', '+');
+      } else {
+        el('a-plane', { position: '0 0 -0.01', width: 1.45, height: 0.22, color: '#065f46' }, p);
+        for (let k = 0; k < 12; k++) buatKueVR(p, -0.55 + k * 0.10, 0);
+      }
+    } else if (vi.jenis === 'kue_bagi') {
+      if (!after) {
+        el('a-plane', { position: '0 0 -0.01', width: 1.38, height: 0.22, color: '#334155' }, p);
+        for (let k = 0; k < 12; k++) buatPotongKueVR(p, -0.52 + k * 0.095, 0);
+      } else {
+        [-0.64, 0, 0.64].forEach((cx) => {
+          el('a-plane', { position: cx + ' 0 -0.01', width: 0.48, height: 0.22, color: '#065f46' }, p);
+          [-0.14, -0.045, 0.045, 0.14].forEach((dx) => buatPotongKueVR(p, cx + dx, 0));
+        });
+      }
+    }
+
+    const dibaca = (sec.contoh && sec.contoh.length) ? '\n(' + sec.contoh.join(' ') + ')' : '';
+    vr.visualCaption.setAttribute('color', after ? '#34d399' : '#93c5fd');
+    vr.visualCaption.setAttribute('value', teksVR(state.teks + dibaca));
+    aturTombol(vr.visualBtn, { label: state.tombol, color: after ? '#065f46' : WARNA.aktif, aksi: () => toggleVisual(i) });
   }
 
   function renderVR() {
@@ -536,8 +658,12 @@
       vr.status.setAttribute('value', 'Materi ' + (S.page + 1) + '/' + b.materi.length);
       vr.isiJudul.setAttribute('value', teksVR((S.page + 1) + '. ' + sec.judul));
       let isi = sec.isi;
-      if (sec.contoh && sec.contoh.length) isi += '\n\nContoh:\n' + sec.contoh.map((c) => '- ' + c).join('\n');
-      if (sec.tips) isi += '\n\nTips: ' + sec.tips;
+      if (sec.visualInteraktif) {
+        renderVisualVR(sec, S.page);
+      } else {
+        if (sec.contoh && sec.contoh.length) isi += '\n\nContoh:\n' + sec.contoh.map((c) => '- ' + c).join('\n');
+        if (sec.tips) isi += '\n\nTips: ' + sec.tips;
+      }
       vr.isi.setAttribute('value', teksVR(isi));
       if (S.page > 0) aturTombol(vr.nav[0], { label: '< Sebelumnya', aksi: () => halaman(-1) });
       aturTombol(vr.nav[1], { label: 'Dengarkan', color: '#0284c7', aksi: () => dengarkanBagian(S.page) });
@@ -649,7 +775,7 @@
 
   window.ModulBelajar = {
     buka, tutup, pilihModul, keDaftarModul, keDaftarBab, bukaBab, gantiTab, halaman,
-    pilihOpsi, cekJawaban, lanjutSoal, togglePetunjuk, ulangiSoal, resetSemua, babBerikutnya, dengarkanBagian
+    pilihOpsi, cekJawaban, lanjutSoal, togglePetunjuk, ulangiSoal, resetSemua, babBerikutnya, dengarkanBagian, toggleVisual
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

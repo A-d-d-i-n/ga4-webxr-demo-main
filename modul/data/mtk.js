@@ -20,9 +20,21 @@ window.MODUL_PEMBELAJARAN.push({
         {
           judul: 'Apa itu penjumlahan?',
           isi: 'Penjumlahan adalah menggabungkan dua kelompok atau lebih menjadi satu, lalu menghitung jumlah semuanya. Tanda tambah (+) berarti "digabung", dan tanda sama dengan (=) menunjukkan hasilnya.',
-          visual: '🍎🍎🍎 + 🍎🍎 = 🍎🍎🍎🍎🍎',
+          visualInteraktif: {
+            jenis: 'apel',
+            sebelum: {
+              kelompok: ['🍎🍎🍎', '🍎🍎'],
+              operator: '+',
+              teks: '3 apel + 2 apel = ?',
+              tombol: 'Gabungkan Apel'
+            },
+            sesudah: {
+              kelompok: ['🍎🍎🍎🍎🍎'],
+              teks: '3 apel + 2 apel = 5 apel!',
+              tombol: 'Pisahkan Apel'
+            }
+          },
           contoh: [
-            '3 apel + 2 apel = 5 apel',
             'Dibaca: tiga ditambah dua sama dengan lima'
           ]
         },
@@ -106,9 +118,22 @@ window.MODUL_PEMBELAJARAN.push({
         {
           judul: 'Apa itu pengurangan?',
           isi: 'Pengurangan adalah mengambil sebagian benda dari sebuah kelompok, lalu menghitung sisanya. Tanda kurang (-) berarti "diambil" atau "dikurangi".',
-          visual: '🎈🎈🎈🎈🎈 - 🎈🎈 = 🎈🎈🎈',
+          visualInteraktif: {
+            jenis: 'balon',
+            sebelum: {
+              kelompok: ['🎈🎈🎈🎈🎈'],
+              teks: 'Ada 5 balon. 2 balon siap terbang!',
+              tombol: 'Terbangkan 2 Balon'
+            },
+            sesudah: {
+              kelompok: ['🎈🎈🎈', '💨💨'],
+              operator: '-',
+              redupAkhir: true,
+              teks: '5 balon - 2 balon terbang = 3 balon tersisa!',
+              tombol: 'Kembalikan Balon'
+            }
+          },
           contoh: [
-            '5 balon - 2 balon yang terbang = 3 balon',
             'Dibaca: lima dikurangi dua sama dengan tiga'
           ]
         },
@@ -192,9 +217,21 @@ window.MODUL_PEMBELAJARAN.push({
         {
           judul: 'Perkalian adalah penjumlahan berulang',
           isi: 'Perkalian adalah cara cepat menjumlahkan bilangan yang sama berulang kali. 3 × 4 artinya ada 3 kelompok dan setiap kelompok berisi 4 benda.',
-          visual: '🍪🍪🍪🍪  🍪🍪🍪🍪  🍪🍪🍪🍪',
+          visualInteraktif: {
+            jenis: 'kue_kali',
+            sebelum: {
+              kelompok: ['🍪🍪🍪🍪', '🍪🍪🍪🍪', '🍪🍪🍪🍪'],
+              operator: '+',
+              teks: '3 kelompok × 4 kue = 4 + 4 + 4',
+              tombol: 'Hitung Semua (3 × 4)'
+            },
+            sesudah: {
+              kelompok: ['🍪🍪🍪🍪🍪🍪🍪🍪🍪🍪🍪🍪'],
+              teks: '3 × 4 = 12 kue semuanya!',
+              tombol: 'Pisahkan 3 Kelompok'
+            }
+          },
           contoh: [
-            '3 × 4 = 4 + 4 + 4 = 12',
             'Dibaca: tiga kali empat sama dengan dua belas'
           ]
         },
@@ -271,10 +308,21 @@ window.MODUL_PEMBELAJARAN.push({
         {
           judul: 'Pembagian adalah membagi sama banyak',
           isi: 'Pembagian adalah membagi sejumlah benda ke beberapa kelompok sehingga setiap kelompok mendapat bagian yang sama banyak. Di Indonesia, tanda bagi biasa ditulis dengan titik dua (:).',
-          visual: '🍩🍩🍩🍩  🍩🍩🍩🍩  🍩🍩🍩🍩',
+          visualInteraktif: {
+            jenis: 'kue_bagi',
+            sebelum: {
+              kelompok: ['🍰🍰🍰🍰🍰🍰🍰🍰🍰🍰🍰🍰'],
+              teks: '12 kue utuh siap dibagi rata ke 3 piring',
+              tombol: 'Bagi ke 3 Piring'
+            },
+            sesudah: {
+              kelompok: ['🍰🍰🍰🍰', '🍰🍰🍰🍰', '🍰🍰🍰🍰'],
+              teks: '12 : 3 = 4 kue di setiap piring!',
+              tombol: 'Satukan Kue Lagi'
+            }
+          },
           contoh: [
-            '12 kue dibagi rata ke 3 piring, setiap piring mendapat 4 kue',
-            '12 : 3 = 4'
+            'Dibaca: dua belas dibagi tiga sama dengan empat'
           ]
         },
         {
