@@ -398,6 +398,15 @@
     parentObj.add(new THREE.LineSegments(geo, mat));
   }
 
+  const PLOT_OFFSETS = [[0, 0, 0], [0.006, 0, 0], [-0.006, 0, 0], [0, 0.006, 0], [0, 0, 0.006]];
+  function pushPlotSegment(pts, cols, x1, y1, z1, x2, y2, z2, r1, g1, b1, r2, g2, b2) {
+    for (let o = 0; o < PLOT_OFFSETS.length; o++) {
+      const [dx, dy, dz] = PLOT_OFFSETS[o];
+      pts.push(x1 + dx, y1 + dy, z1 + dz, x2 + dx, y2 + dy, z2 + dz);
+      cols.push(r1, g1, b1, r2, g2, b2);
+    }
+  }
+
   // Marching Squares untuk persamaan implisit 2D: f(x, y) = 0
   function sampleImplicit2D(fn, pts, cols) {
     const NX = 143; // ganjil proporsional dengan RANGE_X [-8..8]
@@ -423,9 +432,7 @@
     };
 
     const pushSeg = (p1, p2) => {
-      pts.push(p1[0] * SCALE, p1[1] * SCALE, 0, p2[0] * SCALE, p2[1] * SCALE, 0);
-      pts.push(p1[0] * SCALE, p1[1] * SCALE, 0.003, p2[0] * SCALE, p2[1] * SCALE, 0.003);
-      for (let k = 0; k < 4; k++) cols.push(0.75, 0.52, 0.99);
+      pushPlotSegment(pts, cols, p1[0] * SCALE, p1[1] * SCALE, 0, p2[0] * SCALE, p2[1] * SCALE, 0, 0.78, 0.56, 1.0, 0.78, 0.56, 1.0);
     };
 
     for (let ix = 0; ix < NX; ix++) {
@@ -488,9 +495,7 @@
           continue;
         }
         if (prev && Math.abs(y - prev.y) < RANGE_Y * 1.4) {
-          pts.push(prev.x * SCALE, prev.y * SCALE, 0, x * SCALE, y * SCALE, 0);
-          pts.push(prev.x * SCALE, prev.y * SCALE, 0.003, x * SCALE, y * SCALE, 0.003);
-          for (let k = 0; k < 4; k++) cols.push(0.14, 0.85, 0.96);
+          pushPlotSegment(pts, cols, prev.x * SCALE, prev.y * SCALE, 0, x * SCALE, y * SCALE, 0, 0.14, 0.90, 1.0, 0.14, 0.90, 1.0);
         }
         prev = { x, y };
       }
@@ -513,11 +518,10 @@
         if (y1 === null || y2 === null || Math.abs(y1 - y2) > RANGE_Y * 1.4) return;
         const cy1 = Math.max(-RANGE_Y, Math.min(RANGE_Y, y1));
         const cy2 = Math.max(-RANGE_Y, Math.min(RANGE_Y, y2));
-        pts.push(x1 * SCALE, cy1 * SCALE, z1 * SCALE, x2 * SCALE, cy2 * SCALE, z2 * SCALE);
         heightColor(cy1 / RANGE_Y, c);
-        cols.push(c.r, c.g, c.b);
+        const r1 = c.r, g1 = c.g, b1 = c.b;
         heightColor(cy2 / RANGE_Y, c);
-        cols.push(c.r, c.g, c.b);
+        pushPlotSegment(pts, cols, x1 * SCALE, cy1 * SCALE, z1 * SCALE, x2 * SCALE, cy2 * SCALE, z2 * SCALE, r1, g1, b1, c.r, c.g, c.b);
       };
       for (let ix = 0; ix <= GX; ix++) {
         const x = -RANGE_X + (2 * RANGE_X * ix) / GX;
@@ -712,6 +716,11 @@
     const baseD = HALF_Z * 2 + 0.14;
     const baseY = -(HALF_Y + 0.06);
     el('a-box', { position: '0 ' + baseY + ' 0', width: baseW, height: 0.08, depth: baseD, color: '#0f172a' }, stage);
+    // Kaca gelap transparan di belakang kotak hologram agar garis kurva kontras & jelas
+    el('a-plane', {
+      position: '0 0 ' + (-(HALF_Z + 0.02)), width: HALF_X * 2, height: HALF_Y * 2,
+      material: 'color: #020617; opacity: 0.58; transparent: true; side: double; depthWrite: false'
+    }, stage);
     teks(stage, { x: HALF_X + 0.14, y: 0.04, z: 0, w: 0.75, size: 0.075, color: '#f87171', anchor: 'center', align: 'center', value: '+X' });
     teks(stage, { x: 0, y: HALF_Y + 0.09, z: 0, w: 0.75, size: 0.075, color: '#4ade80', anchor: 'center', align: 'center', value: '+Y' });
     teks(stage, { x: 0, y: 0.04, z: HALF_Z + 0.12, w: 0.75, size: 0.075, color: '#60a5fa', anchor: 'center', align: 'center', value: '+Z' });

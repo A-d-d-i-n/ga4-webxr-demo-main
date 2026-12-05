@@ -123,11 +123,11 @@
       <img id="img-ctrl-vr-joystick" src="img/ctrl-vr-joystick.png">
     </a-assets>
 
-    <a-light type="ambient" color="#ffffff" intensity="0.7"></a-light>
-    <a-light type="directional" position="2 4 3" intensity="0.9"></a-light>
+    <a-light type="ambient" color="#ffffff" intensity="0.45"></a-light>
+    <a-light type="directional" position="2 4 3" intensity="0.55"></a-light>
 
-    <!-- Lantai -->
-    <a-plane position="0 0 0" rotation="-90 0 0" width="12" height="12" color="#334155"></a-plane>
+    <!-- Lingkungan Ruang Kelas & Lab STEM XR -->
+    <a-entity id="vr-classroom"></a-entity>
 
     <!-- Navigasi Tab 3D (Beranda | Modul & Kuis | Grafik 2D/3D) -->
     <a-entity id="vr-nav-bar" position="0 3.25 -2.25">
@@ -152,7 +152,7 @@
       <a-box position="0 1.82 -3.2" width="3.6" height="2.36" depth="0.08" color="#0f172a">
         <!-- Judul Utama Tebal & Besar -->
         <a-plane position="0 0.96 0.045" width="3.36" height="0.24"
-                 bold-title-banner="text: MODUL GEOMETRI &amp; SCRATCHPAD 3D; color: #f8fafc; bg: #0f172a; fontSize: 64"></a-plane>
+                 bold-title-banner="text: Platform Belajar XR (3D Sketch); color: #f8fafc; bg: #0f172a; fontSize: 64"></a-plane>
         <a-plane position="0 0.82 0.045" width="3.32" height="0.008" color="#38bdf8"></a-plane>
 
         <!-- Deskripsi Formal -->
@@ -186,7 +186,7 @@
           <a-text value="VR HEADSET: GAMBAR" position="0 0.45 0.015" align="center" anchor="center" width="1.1" color="#f8fafc"></a-text>
           <a-image src="#img-ctrl-vr-trigger" position="0 0.11 0.01" width="0.72" height="0.47"></a-image>
           <a-text value="Tulis Stylus (Trigger)" position="0 -0.20 0.01" align="center" anchor="center" width="1.15" color="#34d399"></a-text>
-          <a-text value="Tahan Trigger di ruang kosong atau Grip controller kanan." position="0 -0.35 0.01" align="center" anchor="center" width="0.70" wrap-count="22" color="#cbd5e1"></a-text>
+          <a-text value="Tahan Trigger atau Grip controller kanan di ruang kosong." position="0 -0.35 0.01" align="center" anchor="center" width="0.70" wrap-count="22" color="#cbd5e1"></a-text>
         </a-entity>
 
         <!-- Kartu 4: VR Movement (Joystick) -->
@@ -1020,7 +1020,8 @@
   <script src="modul/data/mtk.js"></script>
   <script src="modul/data/fisika.js"></script>
   <script src="modul/data/kimia.js"></script>
-  <script src="modul/modul-belajar.js?v=6"></script>
-  <script src="modul/grafik-3d.js?v=6"></script>
+  <script src="modul/lingkungan-kelas.js?v=7"></script>
+  <script src="modul/modul-belajar.js?v=7"></script>
+  <script src="modul/grafik-3d.js?v=7"></script>
 </body>
 </html>
