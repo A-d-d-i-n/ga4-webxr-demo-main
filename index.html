@@ -17,12 +17,15 @@
       background: #38bdf8; color: #0f172a; font-weight: bold; cursor: pointer;
     }
     #ai-box, #graph-box { display: none; margin-top: 10px; border-top: 1px solid #334155; padding-top: 8px; }
-    #ai-box input { width: 64%; padding: 5px; border-radius: 4px; border: none; }
+    .ai-input-row { display: flex; align-items: center; gap: 5px; }
+    .ai-input-row input { flex: 1; min-width: 0; padding: 5px 7px; border-radius: 4px; border: none; }
+    .ai-input-row button { margin-top: 0 !important; padding: 5px 9px !important; white-space: nowrap; }
     .graph-eq-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
     #graph-lhs { width: 72px; padding: 5px; border-radius: 4px; border: none; text-align: center; font-weight: bold; }
     #graph-lhs:disabled { background: #1e293b; color: #94a3b8; cursor: not-allowed; }
     #graph-rhs { flex: 1; min-width: 0; padding: 5px; border-radius: 4px; border: none; }
-    #ai-log { margin-top: 8px; max-height: 110px; overflow-y: auto; font-size: 12px; color: #cbd5e1; }
+    #ai-log { margin-top: 8px; max-height: 140px; overflow-y: auto; font-size: 12px; color: #cbd5e1; }
+    #ai-subtitle { max-height: 92px; overflow-y: auto; line-height: 1.35; }
     .graph-presets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
     .graph-presets button { margin-top: 0 !important; padding: 3px 7px !important; font-size: 11px !important; background: #1e3a8a !important; color: #e2e8f0 !important; }
     .hud-tabs { display: flex; gap: 6px; margin: 8px 0 6px; border-top: 1px solid #334155; padding-top: 8px; }
@@ -65,8 +68,15 @@
           <div id="ai-subtitle" style="color:#38bdf8; font-weight:bold;">AI: "Mau nanya apa?"</div>
           <button id="tts-toggle" onclick="toggleTTS()" style="margin-top:0; padding:3px 8px; font-size:11px; background:#334155; color:#f8fafc;">🔊 TTS: ON</button>
         </div>
-        <input type="text" id="pertanyaan" placeholder="Ketik pertanyaan soal...">
-        <button onclick="kirimTanya()">Kirim</button>
+        <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px; font-size:11px; color:#94a3b8;">
+          <span>Suara:</span>
+          <select id="voice-select" onchange="selectedVoiceURI=this.value" style="flex:1; min-width:0; padding:2px 4px; border-radius:4px; border:none; background:#1e293b; color:#e2e8f0; font-size:11px;"></select>
+        </div>
+        <div class="ai-input-row">
+          <input type="text" id="pertanyaan" placeholder="Ketik pertanyaan soal..." onkeydown="if(event.key==='Enter'){event.preventDefault();kirimTanya();}">
+          <button onclick="kirimTanya()">Kirim</button>
+          <button id="ai-mic-btn" onclick="toggleVoiceAsk()" style="background:#059669; color:#fff;">🎙️ Suara</button>
+        </div>
         <div id="ai-log"><b>Log Percakapan:</b><br></div>
       </div>
     </div>
@@ -205,13 +215,17 @@
       </a-box>
 
       <!-- Papan Log Chat AI (Kanan, melengkung U menghadap pengguna) -->
-      <a-box position="3.0 1.8 -1.65" rotation="0 -52 0" width="1.7" height="1.95" depth="0.08" color="#020617">
-        <a-text id="vr-subtitle" value="AI Tutor siap membantu." position="0 0.80 0.06" align="center" anchor="center" width="1.5" color="#34d399"></a-text>
+      <a-box position="3.0 1.85 -1.65" rotation="0 -52 0" width="1.95" height="2.20" depth="0.08" color="#020617">
+        <a-text id="vr-subtitle" value="AI Tutor siap membantu." position="0 0.94 0.06" align="center" anchor="center" width="1.75" color="#34d399"></a-text>
         <a-text id="board-log" value="LOG PERCAKAPAN AI:\n-------------------\nBelum ada pertanyaan."
-                position="-0.75 0.62 0.06" baseline="top" width="1.5" color="#38bdf8"></a-text>
-        <a-plane id="vr-ai-speak-btn" class="clickable" position="0 -0.74 0.05" width="1.35" height="0.26" color="#0284c7"
+                position="-0.86 0.78 0.06" baseline="top" width="1.72" wrap-count="44" color="#38bdf8"></a-text>
+        <a-plane id="vr-ai-speak-btn" class="clickable" position="-0.44 -0.88 0.05" width="0.86" height="0.26" color="#0284c7"
                  onclick="bukaAI()">
-          <a-text value="Panggil / Dengar AI Tutor" align="center" position="0 0 0.02" width="1.55" color="#ffffff"></a-text>
+          <a-text value="Panggil / Dengar AI" align="center" position="0 0 0.02" width="1.45" color="#ffffff"></a-text>
+        </a-plane>
+        <a-plane id="vr-ai-mic-btn" class="clickable" position="0.46 -0.88 0.05" width="0.80" height="0.26" color="#059669"
+                 onclick="toggleVoiceAsk()">
+          <a-text id="vr-ai-mic-label" value="Tanya Suara (Mic)" align="center" position="0 0 0.02" width="1.4" color="#ffffff"></a-text>
         </a-plane>
       </a-box>
 
@@ -313,9 +327,48 @@
     // Unlock Audio & TTS pada interaksi pertama (Penting untuk Browser Quest / Pico)
     let audioUnlocked = false;
     let cachedVoices = [];
+    let selectedVoiceURI = '';
+    function isIndoVoice(v) {
+      return (v.lang && /^(id|in|ms)([-_]|$)/i.test(v.lang)) ||
+        (v.name && /damayanti|indonesia|bahasa/i.test(v.name));
+    }
+    function refreshVoiceSelect() {
+      const sel = document.getElementById('voice-select');
+      if (!sel) return;
+      const indo = cachedVoices.filter(isIndoVoice);
+      const list = indo.length ? indo : cachedVoices;
+      sel.innerHTML = '';
+      if (!list.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Menunggu daftar suara browser...';
+        sel.appendChild(opt);
+        return;
+      }
+      if (!indo.length) {
+        const warn = document.createElement('option');
+        warn.value = '';
+        warn.textContent = '-- Tidak ada suara Indonesia di browser ini --';
+        sel.appendChild(warn);
+      }
+      list.forEach((v) => {
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        opt.textContent = v.name + ' (' + v.lang + ')';
+        sel.appendChild(opt);
+      });
+      if (selectedVoiceURI && list.some((v) => v.voiceURI === selectedVoiceURI)) {
+        sel.value = selectedVoiceURI;
+      } else if (indo.length) {
+        const preferred = indo.find((v) => /google/i.test(v.name)) || indo[0];
+        selectedVoiceURI = preferred.voiceURI;
+        sel.value = selectedVoiceURI;
+      }
+    }
     function loadVoices() {
       if ('speechSynthesis' in window) {
         cachedVoices = window.speechSynthesis.getVoices() || [];
+        refreshVoiceSelect();
       }
     }
     if ('speechSynthesis' in window) {
@@ -863,6 +916,8 @@
       const isBeranda = tab === 'beranda';
       const aiBtn = document.getElementById('vr-ai-speak-btn');
       if (aiBtn) aiBtn.classList.toggle('clickable', isBeranda);
+      const aiMicBtn = document.getElementById('vr-ai-mic-btn');
+      if (aiMicBtn) aiMicBtn.classList.toggle('clickable', isBeranda);
       vrInkButtons.forEach((btn) => btn.classList.toggle('clickable', isBeranda));
 
       if (window.ModulBelajar && typeof ModulBelajar.setVRActive === 'function') {
@@ -904,9 +959,117 @@
       elNav.addEventListener('mouseleave', () => elNav.object3D.scale.set(1, 1, 1));
     });
 
-    // Fitur Simulasi AI Chat, Log & TTS
-    let logText = "LOG PERCAKAPAN AI:\n-------------------\n";
+    ['vr-ai-speak-btn', 'vr-ai-mic-btn'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener('mouseenter', () => btn.object3D.scale.set(1.04, 1.08, 1));
+      btn.addEventListener('mouseleave', () => btn.object3D.scale.set(1, 1, 1));
+    });
+
+    // Fitur AI Chat (Offline Smart STEM Tutor + Voice Mic) & TTS
+    const vrLogHistory = [];
     let ttsEnabled = true;
+    let voiceRec = null;
+    let listeningVoice = false;
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function updateBoardLog() {
+      const board = document.getElementById('board-log');
+      if (!board) return;
+      if (!vrLogHistory.length) {
+        board.setAttribute('value', 'LOG PERCAKAPAN AI:\n-------------------\nBelum ada pertanyaan.');
+        return;
+      }
+      // Tampilkan jawaban lengkap tanpa pemotongan "..." (tampilkan 2 log terakhir jika muat, atau 1 penuh)
+      const latest = vrLogHistory[vrLogHistory.length - 1];
+      let items = [latest];
+      if (vrLogHistory.length >= 2) {
+        const prev = vrLogHistory[vrLogHistory.length - 2];
+        if ((prev.q.length + prev.a.length + latest.q.length + latest.a.length) <= 360) {
+          items = [prev, latest];
+        }
+      }
+      const body = items.map((item) => 'Q: ' + item.q + '\nA: ' + item.a).join('\n\n');
+      board.setAttribute('value', 'LOG PERCAKAPAN AI:\n-------------------\n' + body);
+    }
+
+    function setMicUI(active, statusMsg) {
+      listeningVoice = active;
+      const hudBtn = document.getElementById('ai-mic-btn');
+      if (hudBtn) {
+        hudBtn.innerText = active ? '⏹️ Berhenti' : '🎙️ Suara';
+        hudBtn.style.background = active ? '#dc2626' : '#059669';
+      }
+      const vrBtn = document.getElementById('vr-ai-mic-btn');
+      const vrLbl = document.getElementById('vr-ai-mic-label');
+      if (vrBtn) vrBtn.setAttribute('color', active ? '#dc2626' : '#059669');
+      if (vrLbl) vrLbl.setAttribute('value', active ? 'Mendengarkan...' : 'Tanya Suara (Mic)');
+      if (statusMsg) {
+        const sub2d = document.getElementById('ai-subtitle');
+        const sub3d = document.getElementById('vr-subtitle');
+        if (sub2d) sub2d.innerText = statusMsg;
+        if (sub3d) sub3d.setAttribute('value', statusMsg);
+      }
+    }
+
+    function toggleVoiceAsk() {
+      unlockAudio();
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        const msg = 'Mic suara tidak didukung browser ini. Gunakan ketik di HUD.';
+        setMicUI(false, msg);
+        speakAI(msg);
+        return;
+      }
+      if (listeningVoice && voiceRec) {
+        try { voiceRec.stop(); } catch (e) {}
+        setMicUI(false);
+        return;
+      }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      try {
+        voiceRec = new SR();
+        voiceRec.lang = 'id-ID';
+        voiceRec.interimResults = false;
+        voiceRec.maxAlternatives = 1;
+        setMicUI(true, '🎙️ Mendengarkan pertanyaan Anda...');
+        document.getElementById('ai-box').style.display = 'block';
+
+        voiceRec.onresult = (ev) => {
+          const transcript = (ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || '';
+          setMicUI(false);
+          if (transcript.trim()) {
+            document.getElementById('pertanyaan').value = transcript.trim();
+            kirimTanya();
+          }
+        };
+        voiceRec.onerror = (ev) => {
+          const err = ev && ev.error === 'not-allowed'
+            ? 'Izin mikrofon ditolak browser.'
+            : 'Suara tidak terdengar jelas, coba ulangi.';
+          setMicUI(false, err);
+        };
+        voiceRec.onend = () => {
+          if (listeningVoice) setMicUI(false);
+        };
+        voiceRec.start();
+      } catch (e) {
+        setMicUI(false, 'Gagal mengaktifkan mikrofon.');
+      }
+    }
+
+    function pickIndonesianVoice() {
+      loadVoices();
+      if (selectedVoiceURI) {
+        const chosen = cachedVoices.find((v) => v.voiceURI === selectedVoiceURI);
+        if (chosen) return chosen;
+      }
+      const candidates = cachedVoices.filter(isIndoVoice);
+      return candidates.find((v) => /google/i.test(v.name)) || candidates[0] || null;
+    }
 
     function speakAI(text) {
       if (!ttsEnabled) return;
@@ -915,24 +1078,28 @@
         if (sub) sub.innerText += ' (TTS tidak didukung browser ini)';
         return;
       }
+      const doSpeak = () => {
+        try {
+          const utterance = new SpeechSynthesisUtterance(text);
+          const idVoice = pickIndonesianVoice();
+          if (idVoice) {
+            utterance.voice = idVoice;
+            utterance.lang = idVoice.lang;
+          } else {
+            utterance.lang = 'id-ID';
+          }
+          utterance.rate = 1.0;
+          utterance.pitch = 1.0;
+          window.speechSynthesis.speak(utterance);
+        } catch (e) {}
+      };
       try {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text);
-        loadVoices();
-        const idVoice = cachedVoices.find(v =>
-          (v.lang && /^(id|in)([-_]|$)/i.test(v.lang)) ||
-          (v.name && /indonesia|damayanti/i.test(v.name))
-        );
-        if (idVoice) {
-          utterance.voice = idVoice;
-          utterance.lang = idVoice.lang;
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+          setTimeout(doSpeak, 40);
         } else {
-          // Fallback jika browser/OS belum menginstal voice Bahasa Indonesia
-          utterance.lang = 'id-ID';
+          doSpeak();
         }
-        utterance.rate = 1.0;
-        utterance.pitch = 1.0;
-        window.speechSynthesis.speak(utterance);
       } catch (e) {}
     }
 
@@ -961,12 +1128,16 @@
       const input = document.getElementById('pertanyaan');
       const q = input.value.trim();
       if (!q) return;
-      const jawaban = "Vektor normal tegak lurus terhadap bidang datar.";
+      const jawaban = (window.AITutor && typeof window.AITutor.reply === 'function')
+        ? window.AITutor.reply(q)
+        : 'AI Tutor belum siap. Muat ulang halaman.';
       document.getElementById('ai-subtitle').innerText = `AI: "${jawaban}"`;
-      document.getElementById('vr-subtitle').setAttribute('value', `AI: "${jawaban}"`);
-      document.getElementById('ai-log').innerHTML += `<div><b>Kamu:</b> ${q}<br><b>AI:</b> ${jawaban}</div><hr>`;
-      logText += `Q: ${q}\nA: ${jawaban}\n\n`;
-      document.getElementById('board-log').setAttribute('value', logText);
+      document.getElementById('vr-subtitle').setAttribute('value', 'AI Tutor menjawab pertanyaan Anda:');
+      const aiLog = document.getElementById('ai-log');
+      aiLog.innerHTML += `<div><b>Kamu:</b> ${escHtml(q)}<br><b>AI:</b> ${escHtml(jawaban)}</div><hr>`;
+      aiLog.scrollTop = aiLog.scrollHeight;
+      vrLogHistory.push({ q, a: jawaban });
+      updateBoardLog();
       input.value = '';
       speakAI(jawaban);
     }
@@ -1020,6 +1191,7 @@
   <script src="modul/data/mtk.js"></script>
   <script src="modul/data/fisika.js"></script>
   <script src="modul/data/kimia.js"></script>
+  <script src="modul/ai-tutor.js?v=1"></script>
   <script src="modul/lingkungan-kelas.js?v=7"></script>
   <script src="modul/modul-belajar.js?v=7"></script>
   <script src="modul/grafik-3d.js?v=10"></script>
