@@ -44,6 +44,29 @@
       background: #1e293b !important; color: #cbd5e1 !important; border: 1px solid #475569 !important;
     }
     .ink-size.active { background: #0284c7 !important; color: #ffffff !important; border-color: #38bdf8 !important; }
+    /* Pop-up Awal Informasi Mode Fullscreen & VR (2D Overlay) */
+    #vr-start-dialog {
+      margin: auto; max-width: 340px; width: calc(100% - 32px); padding: 0;
+      border: 1px solid #38bdf8; border-radius: 14px; background: #0f172a; color: #f8fafc;
+      box-shadow: 0 20px 50px rgba(2, 6, 23, 0.75); font-family: sans-serif;
+    }
+    #vr-start-dialog::backdrop {
+      background: rgba(2, 6, 23, 0.55);
+      backdrop-filter: blur(3px);
+    }
+    .vr-dialog-inner { position: relative; padding: 18px 18px 14px; text-align: center; }
+    .vr-dialog-close {
+      position: absolute; top: 10px; right: 10px; width: 28px; height: 28px;
+      border: 1px solid #475569; border-radius: 8px; background: #1e293b; color: #f8fafc;
+      font-size: 15px; font-weight: bold; cursor: pointer; line-height: 1;
+    }
+    .vr-dialog-close:hover { background: #dc2626; border-color: #f87171; }
+    #vr-start-title { margin: 0 24px 6px; font-size: 16px; color: #38bdf8; }
+    .vr-dialog-body { margin: 0 0 12px; font-size: 13px; color: #e2e8f0; }
+    .vr-dialog-icons { display: flex; justify-content: center; gap: 14px; }
+    .vr-dialog-icon-item { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 12px; color: #cbd5e1; }
+    .vr-dialog-icon-item img { width: 96px; height: 56px; border-radius: 8px; display: block; }
+    .vr-dialog-foot { margin-top: 12px; font-size: 11px; color: #94a3b8; }
   </style>
   <link rel="stylesheet" href="modul/modul-belajar.css">
 </head>
@@ -124,6 +147,26 @@
     </div>
   </div>
 
+  <!-- Pop-up Awal: Panduan Tombol Fullscreen / VR di Pojok Kanan Bawah -->
+  <dialog id="vr-start-dialog" closedby="any" aria-labelledby="vr-start-title">
+    <div class="vr-dialog-inner">
+      <button type="button" id="vr-start-close" class="vr-dialog-close" aria-label="Tutup pemberitahuan" onclick="dismissStartupPopup()">✕</button>
+      <h2 id="vr-start-title">Fullscreen / Mode VR</h2>
+      <p class="vr-dialog-body">Klik ikon di pojok kanan bawah:</p>
+      <div class="vr-dialog-icons">
+        <div class="vr-dialog-icon-item">
+          <img src="img/btn-fullscreen.png" alt="Ikon Fullscreen PC">
+          <span>PC / Laptop</span>
+        </div>
+        <div class="vr-dialog-icon-item">
+          <img src="img/btn-vr.png" alt="Ikon Mode VR Headset">
+          <span>VR Headset</span>
+        </div>
+      </div>
+      <div id="vr-start-countdown" class="vr-dialog-foot">Tutup otomatis dalam 25 dtk</div>
+    </div>
+  </dialog>
+
   <!-- SCENE WEBXR -->
   <a-scene background="color: #1e293b" cursor="rayOrigin: mouse" raycaster="objects: .clickable">
     <a-assets>
@@ -131,6 +174,8 @@
       <img id="img-ctrl-space" src="img/ctrl-space.png">
       <img id="img-ctrl-vr-trigger" src="img/ctrl-vr-trigger.png">
       <img id="img-ctrl-vr-joystick" src="img/ctrl-vr-joystick.png">
+      <img id="img-btn-fullscreen" src="img/btn-fullscreen.png">
+      <img id="img-btn-vr" src="img/btn-vr.png">
     </a-assets>
 
     <a-light type="ambient" color="#ffffff" intensity="0.45"></a-light>
@@ -158,6 +203,24 @@
 
     <!-- TAB 1: BERANDA (Welcome Scratchpad, AI Tutor, & Props) -->
     <a-entity id="tab-scene-beranda" visible="true">
+      <!-- Pop-up Mengambang 3D Awal (Untuk Headset VR & Scene) -->
+      <a-entity id="vr-welcome-popup" position="0 1.68 -1.45" visible="true">
+        <a-box id="vr-popup-card" class="clickable" width="1.38" height="0.72" depth="0.05" color="#0f172a"></a-box>
+        <a-plane position="0 0.33 0.03" width="1.34" height="0.012" color="#38bdf8"></a-plane>
+        <a-text value="Fullscreen / Mode VR" position="-0.60 0.24 0.035" width="1.45" color="#38bdf8" anchor="left"></a-text>
+        <a-plane id="vr-popup-close-btn" class="clickable" position="0.58 0.24 0.035" width="0.11" height="0.11" color="#dc2626"
+                 onclick="dismissStartupPopup()">
+          <a-text value="X" align="center" anchor="center" position="0 0 0.01" width="1.2" color="#ffffff"></a-text>
+        </a-plane>
+        <a-text value="Klik ikon di pojok kanan bawah:" position="0 0.11 0.035" align="center" anchor="center" width="1.35" color="#f8fafc"></a-text>
+        <a-image src="#img-btn-fullscreen" position="-0.25 -0.06 0.035" width="0.34" height="0.20"></a-image>
+        <a-text value="PC / Laptop" position="-0.25 -0.19 0.035" align="center" anchor="center" width="0.95" color="#cbd5e1"></a-text>
+        <a-image src="#img-btn-vr" position="0.25 -0.06 0.035" width="0.34" height="0.20"></a-image>
+        <a-text value="VR Headset" position="0.25 -0.19 0.035" align="center" anchor="center" width="0.95" color="#cbd5e1"></a-text>
+        <a-text id="vr-popup-countdown" value="Tutup otomatis dalam 25 dtk"
+                position="0 -0.28 0.035" align="center" anchor="center" width="1.25" color="#94a3b8"></a-text>
+      </a-entity>
+
       <!-- Papan Utama Beranda & Panduan Kendali -->
       <a-box position="0 1.82 -3.2" width="3.6" height="2.36" depth="0.08" color="#0f172a">
         <!-- Judul Utama Tebal & Besar -->
@@ -638,6 +701,8 @@
     // 1. Kontrol Laptop (Spasi untuk gambar, diabaikan saat mengetik di input chat)
     window.addEventListener('keydown', (e) => {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      const startDlg = document.getElementById('vr-start-dialog');
+      if (startDlg && startDlg.open) return;
       if (e.code === 'Space') {
         e.preventDefault();
         desktopDraw = true;
@@ -672,9 +737,13 @@
       unlockAudio();
       const ray = rightHand.components && rightHand.components.raycaster;
       if (ray && ray.intersectedEls && ray.intersectedEls.length > 0) {
+        if (startupPopupOpen && !ray.intersectedEls.some((el) => el.id === 'vr-popup-card' || el.id === 'vr-popup-close-btn')) {
+          dismissStartupPopup();
+        }
         // Sedang menunjuk tombol 3D UI: biarkan laser-controls melakukan klik tanpa mencoret
         return;
       }
+      if (startupPopupOpen) dismissStartupPopup();
       vrTriggerEvt = true;
     });
     rightHand.addEventListener('triggerup', () => {
@@ -704,7 +773,16 @@
     });
 
     if (leftHand) {
-      leftHand.addEventListener('triggerdown', unlockAudio);
+      leftHand.addEventListener('triggerdown', () => {
+        unlockAudio();
+        if (startupPopupOpen) {
+          const ray = leftHand.components && leftHand.components.raycaster;
+          const hits = (ray && ray.intersectedEls) || [];
+          if (!hits.some((el) => el.id === 'vr-popup-card' || el.id === 'vr-popup-close-btn')) {
+            dismissStartupPopup();
+          }
+        }
+      });
       leftHand.addEventListener('xbuttondown', () => {
         unlockAudio();
         bukaAI();
@@ -896,10 +974,102 @@
       });
     }
 
+    // Pop-up Awal (2D Dialog + 3D Floating Panel)
+    let startupPopupOpen = true;
+    let startupPopupTimer = null;
+
+    function dismissStartupPopup(keep3D) {
+      const dlg = document.getElementById('vr-start-dialog');
+      if (dlg && dlg.open) {
+        try { dlg.close(); } catch (e) { dlg.removeAttribute('open'); }
+      }
+      if (keep3D === true) return;
+      if (!startupPopupOpen) return;
+      startupPopupOpen = false;
+      if (startupPopupTimer) {
+        clearInterval(startupPopupTimer);
+        startupPopupTimer = null;
+      }
+      const vrPopup = document.getElementById('vr-welcome-popup');
+      if (vrPopup) vrPopup.setAttribute('visible', 'false');
+      ['vr-popup-card', 'vr-popup-close-btn'].forEach((id) => {
+        const elBtn = document.getElementById(id);
+        if (elBtn) elBtn.classList.remove('clickable');
+      });
+      refreshSceneRaycasters();
+    }
+
+    function initStartupPopup() {
+      const dlg = document.getElementById('vr-start-dialog');
+      const closeBtn = document.getElementById('vr-popup-close-btn');
+      if (closeBtn) {
+        closeBtn.addEventListener('mouseenter', () => closeBtn.object3D.scale.set(1.08, 1.08, 1));
+        closeBtn.addEventListener('mouseleave', () => closeBtn.object3D.scale.set(1, 1, 1));
+      }
+
+      if (dlg) {
+        if (typeof dlg.showModal === 'function') {
+          try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); }
+        } else {
+          dlg.setAttribute('open', '');
+        }
+        dlg.addEventListener('close', () => {
+          if (startupPopupOpen && !(mainScene && mainScene.is('vr-mode'))) {
+            dismissStartupPopup();
+          }
+        });
+        // Mandatory fallback untuk browser tanpa closedBy (mis. Safari)
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+          dlg.addEventListener('click', (event) => {
+            if (event.target !== dlg) return;
+            const rect = dlg.getBoundingClientRect();
+            const inside = (
+              rect.top <= event.clientY && event.clientY <= rect.top + rect.height &&
+              rect.left <= event.clientX && event.clientX <= rect.left + rect.width
+            );
+            if (!inside) dismissStartupPopup();
+          });
+        }
+      }
+
+      // Klik area luar di 3D canvas untuk menutup panel 3D
+      if (mainScene) {
+        mainScene.addEventListener('enter-vr', () => {
+          // Tutup overlay 2D saat masuk VR; biarkan panel 3D terlihat sampai ditutup/waktu habis
+          dismissStartupPopup(true);
+        });
+        mainScene.addEventListener('click', (ev) => {
+          if (!startupPopupOpen) return;
+          const t = ev.target;
+          if (t && (t.id === 'vr-popup-card' || t.id === 'vr-popup-close-btn' || (t.closest && t.closest('#vr-welcome-popup')))) {
+            return;
+          }
+          dismissStartupPopup();
+        });
+      }
+
+      let remaining = 25;
+      startupPopupTimer = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          dismissStartupPopup();
+          return;
+        }
+        const msg = 'Tutup otomatis dalam ' + remaining + ' dtk';
+        const c2d = document.getElementById('vr-start-countdown');
+        const c3d = document.getElementById('vr-popup-countdown');
+        if (c2d) c2d.textContent = msg;
+        if (c3d) c3d.setAttribute('value', msg);
+      }, 1000);
+    }
+
+    initStartupPopup();
+
     function switchMainTab(tab) {
       if (!['beranda', 'modul', 'grafik'].includes(tab)) return;
       if (tab === activeMainTab) return;
       activeMainTab = tab;
+      dismissStartupPopup();
 
       // Auto-clear coretan 3D setiap pindah tab
       hapusCoretan();
