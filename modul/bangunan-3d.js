@@ -1,8 +1,8 @@
 /*
  * Builder Bangunan 3D Interaktif untuk WebXR (A-Frame + Three.js)
  * - Mode Berpasangan: Pasang (Voxel CAD snap-to-grid) & Hapus (atau Shift+Klik)
- * - 6 Bentuk Arsitektur: Kubus, Pilar, Atap (Piramida), Pelat, Kaca, Kubah
- * - 6 Warna Material, Undo, Kosongkan, Simpan Otomatis (localStorage), & 3 Template (Rumah, Pendopo, Menara)
+ * - 6 Bentuk Arsitektur: Kubus, Pilar, Piramida, Papan, Kubus Kaca, Bola
+ * - 8 Warna Material, Undo, Kosongkan, Simpan Otomatis (localStorage), & 3 Template (Rumah, Pendopo, Menara)
  * - Mendukung Mouse (2D Desktop) & Laser Pointer VR (#right-hand / #left-hand)
  * - API publik: window.Bangunan3D
  */
@@ -11,21 +11,23 @@
 
   const STORAGE_KEY = 'daEdukesion.bangunan3d.v1';
   const GRID_N = 10;     // gx, gz in [0..9] -> 5.0m x 5.0m
-  const MAX_GY = 6;      // gy in [0..5] -> max tinggi 3.0m
+  const MAX_GY = 7;      // gy in [0..6] -> max tinggi 3.5m
   const STEP = 0.5;      // 0.5 m per sel voxel
 
   const SHAPES = [
     { id: 'kubus', label: 'Kubus', tag: 'a-box', volFactor: 1.0 },
     { id: 'pilar', label: 'Pilar', tag: 'a-cylinder', volFactor: 0.40 },
-    { id: 'atap', label: 'Atap', tag: 'a-cone', volFactor: 0.34 },
-    { id: 'pelat', label: 'Pelat', tag: 'a-box', volFactor: 0.36 },
-    { id: 'kaca', label: 'Kaca', tag: 'a-box', volFactor: 0.96 },
-    { id: 'kubah', label: 'Kubah', tag: 'a-sphere', volFactor: 0.52 }
+    { id: 'atap', label: 'Piramida', tag: 'a-cone', volFactor: 0.34 },
+    { id: 'pelat', label: 'Papan', tag: 'a-box', volFactor: 0.36 },
+    { id: 'kaca', label: 'Kubus Kaca', tag: 'a-box', volFactor: 0.96 },
+    { id: 'kubah', label: 'Bola', tag: 'a-sphere', volFactor: 0.52 }
   ];
 
   const COLORS = [
     { hex: '#e2e8f0', name: 'Putih Beton' },
-    { hex: '#f59e0b', name: 'Kuning Terakota' },
+    { hex: '#475569', name: 'Abu Batu' },
+    { hex: '#92400e', name: 'Coklat Kayu' },
+    { hex: '#f59e0b', name: 'Kuning Amber' },
     { hex: '#ef4444', name: 'Merah Bata' },
     { hex: '#38bdf8', name: 'Biru Kaca' },
     { hex: '#22c55e', name: 'Hijau Taman' },
@@ -107,75 +109,167 @@
     };
 
     if (presetId === 'rumah') {
-      // Rumah Tropis Modern 3x3 dasar + teras
-      for (let x = 3; x <= 6; x++) {
-        for (let z = 3; z <= 6; z++) {
-          const border = x === 3 || x === 6 || z === 3 || z === 6;
-          if (border) {
-            const isDoor = x === 4 && z === 6;
-            const isWindow = (x === 5 && z === 6) || (x === 3 && z === 4) || (x === 6 && z === 5);
-            if (!isDoor) {
-              push(x, 0, z, 'kubus', '#e2e8f0');
-              push(x, 1, z, isWindow ? 'kaca' : 'kubus', isWindow ? '#38bdf8' : '#e2e8f0');
-            } else {
-              push(x, 1, z, 'pelat', '#f59e0b');
-            }
-          }
-          push(x, 2, z, 'atap', '#ef4444');
+      // Villa Modern 2 Lantai dengan Teras Kayu, Kaca Panoramik, Balkon, & Pohon Taman
+      // Jalan setapak depan & taman samping (y = 0)
+      for (let z = 6; z <= 8; z++) {
+        push(4, 0, z, 'pelat', '#475569');
+        push(5, 0, z, 'pelat', '#475569');
+      }
+      push(1, 0, 5, 'kubah', '#22c55e');
+      push(1, 0, 6, 'kubah', '#22c55e');
+      push(7, 0, 6, 'kubah', '#22c55e');
+
+      // Pohon rindang di halaman kanan
+      push(8, 0, 3, 'pilar', '#92400e');
+      push(8, 1, 3, 'pilar', '#92400e');
+      for (let x = 7; x <= 9; x++) {
+        for (let z = 2; z <= 4; z++) {
+          push(x, 2, z, (x === 8 && z === 3) ? 'kubus' : 'kubah', '#22c55e');
         }
       }
-      // Pilar teras & taman depan
-      push(3, 0, 7, 'pilar', '#f59e0b');
-      push(3, 1, 7, 'pilar', '#f59e0b');
-      push(6, 0, 7, 'pilar', '#f59e0b');
-      push(6, 1, 7, 'pilar', '#f59e0b');
-      for (let x = 3; x <= 6; x++) push(x, 2, 7, 'pelat', '#f59e0b');
-      push(2, 0, 7, 'kubus', '#22c55e');
-      push(7, 0, 7, 'kubus', '#22c55e');
+      push(8, 3, 3, 'kubah', '#22c55e');
+
+      // Lantai 1 bangunan utama (x = 2..6, z = 2..5 -> simetris di tengah x=4)
+      for (let y = 0; y <= 1; y++) {
+        for (let x = 2; x <= 6; x++) {
+          for (let z = 2; z <= 5; z++) {
+            const border = x === 2 || x === 6 || z === 2 || z === 5;
+            if (!border) continue;
+            if (x === 4 && z === 5) continue; // Pintu masuk terbuka
+            const win = (z === 5 && (x === 3 || x === 5) && y === 1) ||
+                        (x === 6 && (z === 3 || z === 4) && y === 1) ||
+                        (x === 2 && z === 3 && y === 1);
+            push(x, y, z, win ? 'kaca' : 'kubus', win ? '#38bdf8' : '#e2e8f0');
+          }
+        }
+      }
+      // Pilar teras kayu & atap kanopi depan (z = 6)
+      push(2, 0, 6, 'pilar', '#92400e');
+      push(2, 1, 6, 'pilar', '#92400e');
+      push(6, 0, 6, 'pilar', '#92400e');
+      push(6, 1, 6, 'pilar', '#92400e');
+      for (let x = 2; x <= 6; x++) push(x, 2, 6, 'pelat', '#92400e');
+
+      // Pelat dak lantai 2 (y = 2)
+      for (let x = 2; x <= 6; x++) {
+        for (let z = 2; z <= 5; z++) {
+          const frontTrim = z === 5;
+          push(x, 2, z, 'kubus', frontTrim ? '#92400e' : '#e2e8f0');
+        }
+      }
+
+      // Lantai 2 studio atas (x = 2..5, z = 2..4) + pagar kaca balkon depan (z = 5)
+      for (let x = 2; x <= 5; x++) {
+        for (let z = 2; z <= 4; z++) {
+          const border = x === 2 || x === 5 || z === 2 || z === 4;
+          if (!border) continue;
+          const glass = z === 4 || x === 5;
+          push(x, 3, z, glass ? 'kaca' : 'kubus', glass ? '#38bdf8' : '#e2e8f0');
+        }
+      }
+      for (let x = 2; x <= 6; x++) {
+        push(x, 3, 5, x === 6 ? 'pilar' : 'kaca', x === 6 ? '#92400e' : '#38bdf8');
+      }
+
+      // Atap datar modern menjorok (y = 4) + aksen cerobong piramida
+      for (let x = 1; x <= 6; x++) {
+        for (let z = 1; z <= 5; z++) {
+          const core = x >= 2 && x <= 5 && z >= 2 && z <= 4;
+          push(x, 4, z, core ? 'kubus' : 'pelat', '#475569');
+        }
+      }
+      push(3, 5, 3, 'atap', '#f59e0b');
     } else if (presetId === 'pendopo') {
-      // Pendopo Joglo Terbuka dengan 4 Soko Guru & atap limas bertingkat
-      for (let x = 2; x <= 7; x++) {
-        for (let z = 2; z <= 7; z++) {
-          push(x, 0, z, 'pelat', '#f59e0b');
+      // Pendopo Joglo Nusantara Simetris 7x7 (pusat tepat di x=5, z=5)
+      for (let x = 1; x <= 9; x++) {
+        for (let z = 1; z <= 9; z++) {
+          const innerStage = x >= 2 && x <= 8 && z >= 2 && z <= 8;
+          push(x, 0, z, innerStage ? 'kubus' : 'pelat', innerStage ? '#92400e' : '#475569');
         }
       }
-      [[2, 2], [7, 2], [2, 7], [7, 7], [4, 4], [5, 4], [4, 5], [5, 5]].forEach(([x, z]) => {
-        push(x, 1, z, 'pilar', '#ef4444');
-        push(x, 2, z, 'pilar', '#ef4444');
+      // 4 Lentera sudut taman
+      [[1, 1], [9, 1], [1, 9], [9, 9]].forEach(([x, z]) => {
+        push(x, 0, z, 'kubus', '#475569');
+        push(x, 1, z, 'kubah', '#f59e0b');
       });
-      for (let x = 2; x <= 7; x++) {
-        for (let z = 2; z <= 7; z++) {
-          const inner = x >= 3 && x <= 6 && z >= 3 && z <= 6;
-          if (!inner) push(x, 3, z, 'pelat', '#f59e0b');
-          else push(x, 3, z, 'kubus', '#f59e0b');
+      // 4 Soko Guru utama + ring pilar serambi jati
+      const outerCols = [
+        [2, 2], [5, 2], [8, 2],
+        [2, 5], [8, 5],
+        [2, 8], [5, 8], [8, 8]
+      ];
+      const innerCols = [[4, 4], [6, 4], [4, 6], [6, 6]];
+      outerCols.forEach(([x, z]) => {
+        push(x, 1, z, 'pilar', '#92400e');
+        push(x, 2, z, 'pilar', '#92400e');
+      });
+      innerCols.forEach(([x, z]) => {
+        push(x, 1, z, 'pilar', '#f59e0b');
+        push(x, 2, z, 'pilar', '#f59e0b');
+      });
+      // Atap Joglo 3 tingkat mengerucut rapi ke puncak tunggal (5, 6, 5)
+      for (let x = 2; x <= 8; x++) {
+        for (let z = 2; z <= 8; z++) {
+          const mid = x >= 3 && x <= 7 && z >= 3 && z <= 7;
+          push(x, 3, z, mid ? 'kubus' : 'pelat', mid ? '#92400e' : '#ef4444');
         }
       }
-      for (let x = 3; x <= 6; x++) {
-        for (let z = 3; z <= 6; z++) {
-          push(x, 4, z, 'atap', '#ef4444');
+      for (let x = 3; x <= 7; x++) {
+        for (let z = 3; z <= 7; z++) {
+          const mid = x >= 4 && x <= 6 && z >= 4 && z <= 6;
+          push(x, 4, z, mid ? 'kubus' : 'pelat', '#ef4444');
         }
       }
+      for (let x = 4; x <= 6; x++) {
+        for (let z = 4; z <= 6; z++) {
+          const center = x === 5 && z === 5;
+          push(x, 5, z, center ? 'kubus' : 'pelat', center ? '#f59e0b' : '#ef4444');
+        }
+      }
+      push(5, 6, 5, 'atap', '#f59e0b');
     } else if (presetId === 'menara') {
-      // Menara Observatorium / Masjid Berkubah
-      for (let x = 3; x <= 6; x++) {
-        for (let z = 3; z <= 6; z++) {
-          const corner = (x === 3 || x === 6) && (z === 3 || z === 6);
-          if (corner) {
-            for (let y = 0; y <= 3; y++) push(x, y, z, 'pilar', '#e2e8f0');
-          } else if (x === 3 || x === 6 || z === 3 || z === 6) {
-            push(x, 0, z, 'kubus', '#e2e8f0');
-            push(x, 1, z, 'kaca', '#38bdf8');
-            push(x, 2, z, 'kubus', '#e2e8f0');
-            push(x, 3, z, 'kaca', '#38bdf8');
+      // Menara Observatorium Langit Simetris (pusat x=5, z=5)
+      for (let x = 2; x <= 8; x++) {
+        for (let z = 2; z <= 8; z++) {
+          const inner = x >= 4 && x <= 6 && z >= 4 && z <= 6;
+          push(x, 0, z, inner ? 'kubus' : 'pelat', inner ? '#e2e8f0' : '#475569');
+        }
+      }
+      // 4 Penopang pilar sudut luar
+      [[3, 3], [7, 3], [3, 7], [7, 7]].forEach(([x, z]) => {
+        push(x, 0, z, 'kubus', '#475569');
+        push(x, 1, z, 'pilar', '#e2e8f0');
+        push(x, 2, z, 'pilar', '#e2e8f0');
+      });
+      // Batang menara struktural + jendela kaca (y = 1..2)
+      for (let y = 1; y <= 2; y++) {
+        for (let x = 4; x <= 6; x++) {
+          for (let z = 4; z <= 6; z++) {
+            const corner = (x === 4 || x === 6) && (z === 4 || z === 6);
+            if (corner) push(x, y, z, 'pilar', '#e2e8f0');
+            else if (x === 5 && z === 5) push(x, y, z, 'kubus', '#475569');
+            else push(x, y, z, y === 2 ? 'kaca' : 'kubus', y === 2 ? '#38bdf8' : '#e2e8f0');
           }
-          push(x, 4, z, 'pelat', '#22c55e');
         }
       }
-      for (let x = 4; x <= 5; x++) {
-        for (let z = 4; z <= 5; z++) {
-          push(x, 5, z, 'kubah', '#a855f7');
+      // Dek observasi melebar (y = 3)
+      for (let x = 3; x <= 7; x++) {
+        for (let z = 3; z <= 7; z++) {
+          const core = x >= 4 && x <= 6 && z >= 4 && z <= 6;
+          const cornerPost = (x === 3 || x === 7) && (z === 3 || z === 7);
+          push(x, 3, z, (core || cornerPost) ? 'kubus' : 'pelat', core ? '#e2e8f0' : (cornerPost ? '#475569' : '#38bdf8'));
         }
       }
+      // Ruang kubah kaca atas (y = 4) + Lentera 4 sudut + Puncak Observatorium Bola & Antena Piramida
+      for (let x = 4; x <= 6; x++) {
+        for (let z = 4; z <= 6; z++) {
+          const center = x === 5 && z === 5;
+          push(x, 4, z, center ? 'kubus' : 'kaca', center ? '#e2e8f0' : '#38bdf8');
+        }
+      }
+      [[3, 3], [7, 3], [3, 7], [7, 7]].forEach(([x, z]) => push(x, 4, z, 'kubah', '#f59e0b'));
+      push(5, 5, 5, 'kubah', '#a855f7');
+      push(5, 6, 5, 'atap', '#f59e0b');
     }
 
     return list;
@@ -638,25 +732,26 @@
     });
 
     // Seksi Bentuk (2 baris x 3)
-    addPanelText(panel, { x: 0, y: 0.44, w: 1.7, color: '#94a3b8', value: 'Bentuk Blok Arsitektur:' });
+    addPanelText(panel, { x: 0, y: 0.44, w: 1.7, color: '#94a3b8', value: 'Bentuk Blok 3D:' });
     SHAPES.forEach((s, idx) => {
       const col = idx % 3;
       const row = Math.floor(idx / 3);
       const bx = -0.56 + col * 0.56;
       const by = 0.28 - row * 0.20;
       uiButtonRefs.shape[s.id] = makeButton(panel, {
-        x: bx, y: by, w: 0.50, h: 0.15, color: s.id === activeShape ? '#0284c7' : '#1e293b', label: s.label,
+        x: bx, y: by, w: 0.50, h: 0.15, textW: 0.88,
+        color: s.id === activeShape ? '#0284c7' : '#1e293b', label: s.label,
         onClick: () => setShape(s.id)
       });
     });
 
-    // Seksi Warna Material (6 swatch)
+    // Seksi Warna Material (8 swatch)
     addPanelText(panel, { x: 0, y: -0.10, w: 1.7, color: '#94a3b8', value: 'Warna Material:' });
     COLORS.forEach((c, idx) => {
-      const cx = -0.70 + idx * 0.28;
+      const cx = -0.75 + idx * 0.214;
       const cy = -0.27;
-      const ring = el('a-plane', { position: cx + ' ' + cy + ' 0.01', width: '0.21', height: '0.21', color: '#0f172a' }, panel);
-      const btn = el('a-plane', { position: cx + ' ' + cy + ' 0.02', width: '0.16', height: '0.16', color: c.hex }, panel);
+      const ring = el('a-plane', { position: cx + ' ' + cy + ' 0.01', width: '0.18', height: '0.18', color: '#0f172a' }, panel);
+      const btn = el('a-plane', { position: cx + ' ' + cy + ' 0.02', width: '0.135', height: '0.135', color: c.hex }, panel);
       btn.addEventListener('click', (e) => {
         if (!vrAktif) return;
         e.stopPropagation();

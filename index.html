@@ -167,15 +167,17 @@
       <div class="build-row">
         <button class="build-btn build-shape-btn active" data-shape="kubus" onclick="Bangunan3D.setShape('kubus')">Kubus</button>
         <button class="build-btn build-shape-btn" data-shape="pilar" onclick="Bangunan3D.setShape('pilar')">Pilar</button>
-        <button class="build-btn build-shape-btn" data-shape="atap" onclick="Bangunan3D.setShape('atap')">Atap</button>
-        <button class="build-btn build-shape-btn" data-shape="pelat" onclick="Bangunan3D.setShape('pelat')">Pelat</button>
-        <button class="build-btn build-shape-btn" data-shape="kaca" onclick="Bangunan3D.setShape('kaca')">Kaca</button>
-        <button class="build-btn build-shape-btn" data-shape="kubah" onclick="Bangunan3D.setShape('kubah')">Kubah</button>
+        <button class="build-btn build-shape-btn" data-shape="atap" onclick="Bangunan3D.setShape('atap')">Piramida</button>
+        <button class="build-btn build-shape-btn" data-shape="pelat" onclick="Bangunan3D.setShape('pelat')">Papan</button>
+        <button class="build-btn build-shape-btn" data-shape="kaca" onclick="Bangunan3D.setShape('kaca')">Kubus Kaca</button>
+        <button class="build-btn build-shape-btn" data-shape="kubah" onclick="Bangunan3D.setShape('kubah')">Bola</button>
       </div>
       <div class="build-row" style="margin-top:6px;">
         <span style="font-size:11px; color:#94a3b8;">Warna:</span>
         <button class="build-color-btn active" data-color="#e2e8f0" onclick="Bangunan3D.setColor('#e2e8f0')" style="background:#e2e8f0;" title="Putih Beton"></button>
-        <button class="build-color-btn" data-color="#f59e0b" onclick="Bangunan3D.setColor('#f59e0b')" style="background:#f59e0b;" title="Kuning Terakota"></button>
+        <button class="build-color-btn" data-color="#475569" onclick="Bangunan3D.setColor('#475569')" style="background:#475569;" title="Abu Batu"></button>
+        <button class="build-color-btn" data-color="#92400e" onclick="Bangunan3D.setColor('#92400e')" style="background:#92400e;" title="Coklat Kayu"></button>
+        <button class="build-color-btn" data-color="#f59e0b" onclick="Bangunan3D.setColor('#f59e0b')" style="background:#f59e0b;" title="Kuning Amber"></button>
         <button class="build-color-btn" data-color="#ef4444" onclick="Bangunan3D.setColor('#ef4444')" style="background:#ef4444;" title="Merah Bata"></button>
         <button class="build-color-btn" data-color="#38bdf8" onclick="Bangunan3D.setColor('#38bdf8')" style="background:#38bdf8;" title="Biru Kaca"></button>
         <button class="build-color-btn" data-color="#22c55e" onclick="Bangunan3D.setColor('#22c55e')" style="background:#22c55e;" title="Hijau Taman"></button>
@@ -190,14 +192,14 @@
       <div id="build-hud-stats" style="margin-top:6px; font-size:11.5px; color:#34d399;">Blok: 0 | Tinggi: 0 m | Vol: 0 m3</div>
     </div>
 
-    <div style="margin-top:8px; border-top:1px solid #334155; padding-top:6px;">
+    <div id="hud-ink-section" style="margin-top:8px; border-top:1px solid #334155; padding-top:6px;">
       <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
         <span style="font-size:11px; color:#cbd5e1; font-weight:bold;">Tinta:</span>
         <div id="hud-ink-colors" class="ink-row"></div>
         <div id="hud-ink-sizes" class="ink-row"></div>
       </div>
       <button onclick="hapusCoretan()" style="background:#f87171;">🧹 Hapus Coretan</button>
-      <div style="margin-top:4px; font-size:11px; color:#94a3b8;">Mode gambar aktif di semua tab. Pindah tab otomatis menghapus coretan.</div>
+      <div style="margin-top:4px; font-size:11px; color:#94a3b8;">Mode gambar aktif di Beranda, Modul &amp; Grafik (nonaktif di Bangunan 3D).</div>
     </div>
   </div>
 
@@ -368,8 +370,8 @@
 
       <!-- Etalase Museum Kiri (Melengkung U seimbang dengan Panel AI di Kanan) -->
       <a-entity id="museum-exhibit" position="-3.0 0 -1.65" rotation="0 52 0">
-        <!-- Panel Kustomisasi Tinta Pena 3D (Di atas 2 pedestal spidol) -->
-        <a-entity id="vr-ink-panel" position="0 2.19 0"></a-entity>
+        <!-- Jangkar Pedestal Kustomisasi Tinta Pena 3D (Beranda) -->
+        <a-entity id="vr-ink-pedestal-target" position="0 2.19 0"></a-entity>
 
         <!-- Pedestal 1: Scanned Marker (Real) -->
         <a-entity position="-0.54 0 0">
@@ -431,18 +433,27 @@
       <a-entity id="vr-build-station" position="0 0 0"></a-entity>
     </a-entity>
 
+    <!-- Panel Pengaturan Pena 3D Portabel (mengikuti tangan kiri di VR atau posisi nyaman di PC, nonaktif di Bangunan 3D) -->
+    <a-entity id="vr-ink-anchor" ink-panel-follower>
+      <a-entity id="vr-ink-panel"></a-entity>
+    </a-entity>
+
     <!-- Wadah Garis 3D Sketch -->
     <a-entity id="sketch-container" stroke-drawer></a-entity>
 
     <!-- PLAYER RIG (Mendukung Laptop & VR Headset sekaligus) -->
     <a-entity id="rig" position="0 0 0.5">
+      <!-- Target Pengaturan Pena pada mode Laptop/PC saat di tab Modul & Grafik -->
+      <a-entity id="vr-ink-rig-target-modul" position="-2.18 1.25 -1.45" rotation="0 40 0"></a-entity>
+      <a-entity id="vr-ink-rig-target-grafik" position="-2.38 0.92 -1.25" rotation="0 48 0"></a-entity>
+
       <!-- Kamera -->
       <a-camera id="cam" position="0 1.6 0" look-controls wasd-controls>
         <!-- Visual crosshair ringan (klik mouse langsung ditangani oleh scene cursor="rayOrigin: mouse") -->
         <a-ring position="0 0 -1" radius-inner="0.003" radius-outer="0.006" color="#38bdf8" opacity="0.55"></a-ring>
 
-        <!-- Stylus Mode Laptop (Muncul saat Spasi ditekan) -->
-        <a-entity id="hand-pen-desktop" position="0.3 -0.25 -0.6" rotation="180 0 0" visible="false">
+        <!-- Stylus Mode Laptop (Selalu tampil saat mode gambar aktif) -->
+        <a-entity id="hand-pen-desktop" position="0.3 -0.25 -0.6" rotation="180 0 0" visible="true">
           <a-gltf-model src="gen_fitted.glb" scale="1 1 1"></a-gltf-model>
           <a-entity id="pen-tip-desktop" position="0 0 0.13">
             <a-sphere id="pen-nib-desktop" radius="0.006" color="#38bdf8"></a-sphere>
@@ -450,8 +461,16 @@
         </a-entity>
       </a-camera>
 
-      <!-- VR Controller Kiri (Laser Pointer + Jalan pakai Thumbstick + X untuk AI) -->
-      <a-entity id="left-hand" laser-controls="hand: left" raycaster="objects: .clickable; far: 8" line="color: #94a3b8; opacity: 0.55" thumbstick-locomotion="rig: #rig; speed: 2.5"></a-entity>
+      <!-- VR Controller Kiri (Laser Pointer + Jalan pakai Thumbstick + Trigger Gambar + X untuk AI + Jangkar Pengaturan Pena VR) -->
+      <a-entity id="left-hand" laser-controls="hand: left" raycaster="objects: .clickable; far: 8" line="color: #94a3b8; opacity: 0.55" thumbstick-locomotion="rig: #rig; speed: 2.5">
+        <a-entity id="vr-ink-left-target" position="0 0.22 -0.05" rotation="-26 18 0"></a-entity>
+        <a-entity id="hand-pen-vr-left" position="0 0 -0.02" rotation="0 180 0" visible="true">
+          <a-gltf-model src="gen_fitted.glb" scale="1 1 1"></a-gltf-model>
+          <a-entity id="pen-tip-vr-left" position="0 0 0.13">
+            <a-sphere id="pen-nib-vr-left" radius="0.006" color="#38bdf8"></a-sphere>
+          </a-entity>
+        </a-entity>
+      </a-entity>
 
       <!-- VR Controller Kanan (Laser Pointer + Grip/Trigger Gambar + A/B Hapus) -->
       <a-entity id="right-hand" laser-controls="hand: right" raycaster="objects: .clickable; far: 8" line="color: #38bdf8; opacity: 0.85" thumbstick-locomotion="rig: #rig; speed: 2.5">
@@ -606,10 +625,6 @@
     });
 
     let desktopDraw = false;
-    let vrTriggerEvt = false;
-    let vrGripEvt = false;
-    let vrTriggerAnalog = false;
-    let vrGripAnalog = false;
 
     const INK_COLORS = [
       { id: 'biru', label: 'Biru', hex: '#38bdf8' },
@@ -625,13 +640,106 @@
       { id: 'tebal', label: 'Tebal', radius: 0.012, nib: 0.011, previewH: 0.062 }
     ];
     const inkState = { color: INK_COLORS[0].hex, colorName: INK_COLORS[0].label, sizeId: 'sedang', radius: 0.006 };
+    let activeMainTab = 'beranda';
+
+    function isDrawingAllowed() {
+      return activeMainTab !== 'bangun';
+    }
 
     const container = document.getElementById('sketch-container');
     const handPenDesktop = document.getElementById('hand-pen-desktop');
     const tipDesktop = document.getElementById('pen-tip-desktop');
     const tipVR = document.getElementById('pen-tip-vr');
+    const tipVRLeft = document.getElementById('pen-tip-vr-left');
     const leftHand = document.getElementById('left-hand');
     const rightHand = document.getElementById('right-hand');
+    const handPenVR = document.getElementById('hand-pen-vr');
+    const handPenVRLeft = document.getElementById('hand-pen-vr-left');
+
+    const vrHands = {
+      right: { el: rightHand, pen: handPenVR, tip: tipVR, allowGrip: true, trigEvt: false, gripEvt: false, trigAnalog: false, gripAnalog: false },
+      left: { el: leftHand, pen: handPenVRLeft, tip: tipVRLeft, allowGrip: false, trigEvt: false, gripEvt: false, trigAnalog: false, gripAnalog: false }
+    };
+
+    function resetAllDrawInputs() {
+      desktopDraw = false;
+      Object.values(vrHands).forEach((h) => {
+        h.trigEvt = false;
+        h.gripEvt = false;
+        h.trigAnalog = false;
+        h.gripAnalog = false;
+      });
+    }
+
+    function pollVRHandAnalog(hand) {
+      if (!hand || !hand.el) return;
+      const tc = hand.el.components['tracked-controls'] || hand.el.components['tracked-controls-webxr'];
+      const gp = tc && tc.controller && tc.controller.gamepad;
+      if (!gp || !gp.buttons) return;
+      const tBtn = gp.buttons[0];
+      const gBtn = gp.buttons[1];
+      if (tBtn) {
+        const val = tBtn.value || 0;
+        if (!hand.trigAnalog && (val > 0.35 || tBtn.pressed)) {
+          const ray = hand.el.components && hand.el.components.raycaster;
+          const pointingUI = ray && ray.intersectedEls && ray.intersectedEls.length > 0;
+          if (!pointingUI) hand.trigAnalog = true;
+        } else if (hand.trigAnalog && val < 0.15 && !tBtn.pressed) {
+          hand.trigAnalog = false;
+        }
+      }
+      if (hand.allowGrip && gBtn) {
+        const val = gBtn.value || 0;
+        if (!hand.gripAnalog && (val > 0.35 || gBtn.pressed)) hand.gripAnalog = true;
+        else if (hand.gripAnalog && val < 0.15 && !gBtn.pressed) hand.gripAnalog = false;
+      }
+    }
+
+    // Mengarahkan Panel Pengaturan Pena agar selalu dekat pengguna (di atas tangan kiri saat VR) kecuali di Bangunan 3D
+    AFRAME.registerComponent('ink-panel-follower', {
+      init: function () {
+        this._pos = new THREE.Vector3();
+        this._quat = new THREE.Quaternion();
+        this.pedestalTarget = document.getElementById('vr-ink-pedestal-target');
+        this.leftTarget = document.getElementById('vr-ink-left-target');
+        this.rigTargetModul = document.getElementById('vr-ink-rig-target-modul');
+        this.rigTargetGrafik = document.getElementById('vr-ink-rig-target-grafik');
+      },
+      tick: function () {
+        if (!isDrawingAllowed()) {
+          if (this.el.getAttribute('visible') !== false) this.el.setAttribute('visible', false);
+          return;
+        }
+        if (this.el.getAttribute('visible') !== true) this.el.setAttribute('visible', true);
+
+        const scene = this.el.sceneEl;
+        const inXr = !!(scene && (scene.is('vr-mode') || scene.is('ar-mode')));
+        let target = null;
+        let s = 1;
+
+        if (inXr && this.leftTarget) {
+          target = this.leftTarget;
+          s = 0.22;
+        } else if (activeMainTab === 'beranda' && this.pedestalTarget) {
+          target = this.pedestalTarget;
+          s = 1;
+        } else if (activeMainTab === 'modul' && this.rigTargetModul) {
+          target = this.rigTargetModul;
+          s = 0.52;
+        } else if (activeMainTab === 'grafik' && this.rigTargetGrafik) {
+          target = this.rigTargetGrafik;
+          s = 0.48;
+        }
+
+        if (!target || !target.object3D) return;
+        target.object3D.updateMatrixWorld(true);
+        target.object3D.getWorldPosition(this._pos);
+        target.object3D.getWorldQuaternion(this._quat);
+        this.el.object3D.position.copy(this._pos);
+        this.el.object3D.quaternion.copy(this._quat);
+        this.el.object3D.scale.set(s, s, s);
+      }
+    });
 
     // Komponen Menggambar 3D: mesh 3D silang (real thickness + vertex colors) di WebGL BufferGeometry @ 90Hz
     AFRAME.registerComponent('stroke-drawer', {
@@ -731,37 +839,36 @@
         this.lastPos = null;
       },
       tick: function () {
-        const tc = rightHand && (rightHand.components['tracked-controls'] || rightHand.components['tracked-controls-webxr']);
-        const gp = tc && tc.controller && tc.controller.gamepad;
-        if (gp && gp.buttons) {
-          const tBtn = gp.buttons[0];
-          const gBtn = gp.buttons[1];
-          if (tBtn) {
-            const val = tBtn.value || 0;
-            if (!vrTriggerAnalog && (val > 0.35 || tBtn.pressed)) {
-              const ray = rightHand.components && rightHand.components.raycaster;
-              const pointingUI = ray && ray.intersectedEls && ray.intersectedEls.length > 0;
-              if (!pointingUI) vrTriggerAnalog = true;
-            } else if (vrTriggerAnalog && val < 0.15 && !tBtn.pressed) {
-              vrTriggerAnalog = false;
-            }
-          }
-          if (gBtn) {
-            const val = gBtn.value || 0;
-            if (!vrGripAnalog && (val > 0.35 || gBtn.pressed)) vrGripAnalog = true;
-            else if (vrGripAnalog && val < 0.15 && !gBtn.pressed) vrGripAnalog = false;
-          }
-        }
-
-        const vrActive = vrGripAnalog || vrTriggerAnalog || vrGripEvt || vrTriggerEvt;
-        const activeTip = desktopDraw ? tipDesktop : (vrActive ? tipVR : null);
-        if (!activeTip) {
+        if (!isDrawingAllowed()) {
           this.lastPos = null;
+          this.lastSource = null;
           return;
         }
 
-        activeTip.object3D.updateMatrixWorld(true);
-        activeTip.object3D.getWorldPosition(this.currPos);
+        pollVRHandAnalog(vrHands.right);
+        pollVRHandAnalog(vrHands.left);
+
+        const rightActive = vrHands.right.gripAnalog || vrHands.right.trigAnalog || vrHands.right.gripEvt || vrHands.right.trigEvt;
+        const leftActive = vrHands.left.trigAnalog || vrHands.left.trigEvt;
+
+        let activeSource = null;
+        if (desktopDraw) activeSource = { key: 'desktop', tip: tipDesktop };
+        else if (rightActive) activeSource = { key: 'right', tip: vrHands.right.tip };
+        else if (leftActive) activeSource = { key: 'left', tip: vrHands.left.tip };
+
+        if (!activeSource || !activeSource.tip) {
+          this.lastPos = null;
+          this.lastSource = null;
+          return;
+        }
+
+        if (this.lastSource !== activeSource.key) {
+          this.lastPos = null;
+          this.lastSource = activeSource.key;
+        }
+
+        activeSource.tip.object3D.updateMatrixWorld(true);
+        activeSource.tip.object3D.getWorldPosition(this.currPos);
 
         if (!this.lastPos) {
           this.lastPos = this.currPos.clone();
@@ -778,66 +885,27 @@
       }
     });
 
-    // 1. Kontrol Laptop (Spasi untuk gambar, diabaikan saat mengetik di input chat)
+    // 1. Kontrol Laptop (Spasi untuk gambar, pena digital selalu tampil saat mode gambar aktif)
     window.addEventListener('keydown', (e) => {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
       const startDlg = document.getElementById('vr-start-dialog');
       if (startDlg && startDlg.open) return;
-      if (e.code === 'Space') {
+      if (e.code === 'Space' && isDrawingAllowed()) {
         e.preventDefault();
         desktopDraw = true;
-        handPenDesktop.setAttribute('visible', 'true');
       }
     });
     window.addEventListener('keyup', (e) => {
       if (e.code === 'Space') {
         desktopDraw = false;
-        handPenDesktop.setAttribute('visible', 'false');
       }
     });
-    window.addEventListener('blur', () => {
-      desktopDraw = false;
-      vrTriggerEvt = false;
-      vrGripEvt = false;
-      vrTriggerAnalog = false;
-      vrGripAnalog = false;
-      handPenDesktop.setAttribute('visible', 'false');
-    });
+    window.addEventListener('blur', resetAllDrawInputs);
 
-    // 2. Kontrol VR Controller (Grip = Gambar bebas, Trigger = Klik UI / Gambar jika ruang kosong, A/B = Hapus, X = AI)
-    rightHand.addEventListener('gripdown', () => {
-      unlockAudio();
-      vrGripEvt = true;
-    });
-    rightHand.addEventListener('gripup', () => {
-      vrGripEvt = false;
-      vrGripAnalog = false;
-    });
-    rightHand.addEventListener('triggerdown', () => {
-      unlockAudio();
-      const ray = rightHand.components && rightHand.components.raycaster;
-      if (ray && ray.intersectedEls && ray.intersectedEls.length > 0) {
-        if (startupPopupOpen && !ray.intersectedEls.some((el) => el.id === 'vr-popup-card' || el.id === 'vr-popup-close-btn')) {
-          dismissStartupPopup();
-        }
-        // Sedang menunjuk tombol 3D UI: biarkan laser-controls melakukan klik tanpa mencoret
-        return;
-      }
-      if (startupPopupOpen) dismissStartupPopup();
-      vrTriggerEvt = true;
-    });
-    rightHand.addEventListener('triggerup', () => {
-      vrTriggerEvt = false;
-      vrTriggerAnalog = false;
-    });
-    rightHand.addEventListener('abuttondown', hapusCoretan);
-    rightHand.addEventListener('bbuttondown', hapusCoretan);
-
-    // Selaraskan arah pena VR dengan arah laser raycaster controller (Pico 4 / Quest)
-    const handPenVR = document.getElementById('hand-pen-vr');
-    function alignVRPenWithRay() {
-      const rayComp = rightHand.components && rightHand.components.raycaster;
-      if (!rayComp || !rayComp.data || !handPenVR) return;
+    // 2. Kontrol VR Controller (Trigger kiri/kanan & Grip kanan = Gambar jika ruang kosong, A/B = Hapus, X = AI)
+    function alignVRPenWithRay(handEl, penEl) {
+      const rayComp = handEl && handEl.components && handEl.components.raycaster;
+      if (!rayComp || !rayComp.data || !penEl) return;
       const d = rayComp.data.direction || { x: 0, y: 0, z: -1 };
       const o = rayComp.data.origin || { x: 0, y: 0, z: 0 };
       const dir = new THREE.Vector3(d.x, d.y, d.z);
@@ -845,24 +913,53 @@
       dir.normalize();
       const orig = new THREE.Vector3(o.x, o.y, o.z);
       const m = new THREE.Matrix4().lookAt(dir, new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0));
-      handPenVR.object3D.quaternion.setFromRotationMatrix(m);
-      handPenVR.object3D.position.copy(orig).addScaledVector(dir, 0.02);
+      penEl.object3D.quaternion.setFromRotationMatrix(m);
+      penEl.object3D.position.copy(orig).addScaledVector(dir, 0.02);
     }
-    rightHand.addEventListener('controllerconnected', () => {
-      setTimeout(alignVRPenWithRay, 60);
-    });
 
-    if (leftHand) {
-      leftHand.addEventListener('triggerdown', () => {
+    function bindVRHandDrawing(hand) {
+      if (!hand || !hand.el) return;
+      hand.el.addEventListener('triggerdown', () => {
         unlockAudio();
-        if (startupPopupOpen) {
-          const ray = leftHand.components && leftHand.components.raycaster;
-          const hits = (ray && ray.intersectedEls) || [];
-          if (!hits.some((el) => el.id === 'vr-popup-card' || el.id === 'vr-popup-close-btn')) {
+        const ray = hand.el.components && hand.el.components.raycaster;
+        if (ray && ray.intersectedEls && ray.intersectedEls.length > 0) {
+          if (startupPopupOpen && !ray.intersectedEls.some((el) => el.id === 'vr-popup-card' || el.id === 'vr-popup-close-btn')) {
             dismissStartupPopup();
           }
+          // Sedang menunjuk tombol 3D UI: biarkan laser-controls melakukan klik tanpa mencoret
+          return;
         }
+        if (startupPopupOpen) dismissStartupPopup();
+        if (!isDrawingAllowed()) return;
+        hand.trigEvt = true;
       });
+      hand.el.addEventListener('triggerup', () => {
+        hand.trigEvt = false;
+        hand.trigAnalog = false;
+      });
+      if (hand.allowGrip) {
+        hand.el.addEventListener('gripdown', () => {
+          unlockAudio();
+          if (!isDrawingAllowed()) return;
+          hand.gripEvt = true;
+        });
+        hand.el.addEventListener('gripup', () => {
+          hand.gripEvt = false;
+          hand.gripAnalog = false;
+        });
+      }
+      hand.el.addEventListener('controllerconnected', () => {
+        setTimeout(() => alignVRPenWithRay(hand.el, hand.pen), 60);
+      });
+    }
+
+    bindVRHandDrawing(vrHands.right);
+    bindVRHandDrawing(vrHands.left);
+
+    rightHand.addEventListener('abuttondown', hapusCoretan);
+    rightHand.addEventListener('bbuttondown', hapusCoretan);
+
+    if (leftHand) {
       leftHand.addEventListener('xbuttondown', () => {
         unlockAudio();
         bukaAI();
@@ -876,7 +973,6 @@
     }
 
     // Manajemen Tab Scene 3D & 2D HUD
-    let activeMainTab = 'beranda';
     const vrInkButtons = [];
     let vrInkStatusText = null;
     const vrColorHighlights = {};
@@ -913,7 +1009,7 @@
         if (btn2d) btn2d.classList.toggle('active', t.id === inkState.sizeId);
       });
 
-      ['pen-nib-desktop', 'pen-nib-vr'].forEach((id) => {
+      ['pen-nib-desktop', 'pen-nib-vr', 'pen-nib-vr-left'].forEach((id) => {
         const nib = document.getElementById(id);
         if (!nib) return;
         nib.setAttribute('color', inkState.color);
@@ -1158,6 +1254,14 @@
       }
     }
 
+    function syncPenVisibility() {
+      const canDraw = isDrawingAllowed();
+      const inXr = !!(mainScene && (mainScene.is('vr-mode') || mainScene.is('ar-mode')));
+      if (handPenDesktop) handPenDesktop.setAttribute('visible', canDraw && !inXr);
+      if (handPenVR) handPenVR.setAttribute('visible', canDraw);
+      if (handPenVRLeft) handPenVRLeft.setAttribute('visible', canDraw);
+    }
+
     function syncExitButtons() {
       const inFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
       const inXr = !!(mainScene && (mainScene.is('vr-mode') || mainScene.is('ar-mode')));
@@ -1170,6 +1274,7 @@
         btn3d.classList.toggle('clickable', inXr);
         refreshSceneRaycasters();
       }
+      syncPenVisibility();
     }
 
     (function hookExitFullscreenAndVR() {
@@ -1213,7 +1318,8 @@
       activeMainTab = tab;
       dismissStartupPopup();
 
-      // Auto-clear coretan 3D setiap pindah tab
+      // Auto-clear coretan 3D & reset input gambar setiap pindah tab
+      resetAllDrawInputs();
       hapusCoretan();
 
       const sceneMap = {
@@ -1227,11 +1333,15 @@
       });
 
       const isBeranda = tab === 'beranda';
+      const canDraw = tab !== 'bangun';
       const aiBtn = document.getElementById('vr-ai-speak-btn');
       if (aiBtn) aiBtn.classList.toggle('clickable', isBeranda);
       const aiMicBtn = document.getElementById('vr-ai-mic-btn');
       if (aiMicBtn) aiMicBtn.classList.toggle('clickable', isBeranda);
-      vrInkButtons.forEach((btn) => btn.classList.toggle('clickable', isBeranda));
+      vrInkButtons.forEach((btn) => btn.classList.toggle('clickable', canDraw));
+      const hudInkSection = document.getElementById('hud-ink-section');
+      if (hudInkSection) hudInkSection.style.display = canDraw ? 'block' : 'none';
+      syncPenVisibility();
 
       if (window.ModulBelajar && typeof ModulBelajar.setVRActive === 'function') {
         ModulBelajar.setVRActive(tab === 'modul');
