@@ -1,5 +1,5 @@
 /*
- * AI Tutor Offline (Cerdas Tanpa API Key) untuk Platform Belajar XR
+ * AI Tutor Offline (Cerdas Tanpa API Key) untuk Da Edukesion XR
  * - Evaluator ekspresi matematika aman (tanpa eval) mendukung kata kunci bahasa Indonesia
  * - Indeks otomatis seluruh materi Matematika, Fisika Dasar, dan Kimia Dasar
  * - Basis tanya-jawab geometri 3D & panduan kontrol VR/Laptop
@@ -47,7 +47,7 @@
     {
       keys: ['siapa kamu', 'kamu siapa', 'kamu bisa apa', 'ai ini bisa apa', 'fitur ai'],
       boost: 4,
-      ans: 'Saya AI Tutor lokal di Platform Belajar XR. Saya siap menjawab materi Matematika, Fisika, Kimia, serta menghitung soal matematika cepat.'
+      ans: 'Saya AI Tutor lokal di Da Edukesion XR (Platform Belajar XR). Saya siap menjawab materi Matematika, Fisika, Kimia, serta menghitung soal matematika cepat.'
     },
     {
       keys: ['terima kasih', 'makasih', 'thanks', 'thank you'],

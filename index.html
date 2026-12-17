@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Platform Belajar XR - 3D Sketch & AI Tutor</title>
+  <title>Da Edukesion XR - Platform Belajar XR (3D Sketch)</title>
   <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
   <style>
     body { margin: 0; font-family: sans-serif; }
@@ -85,7 +85,8 @@
 
   <!-- UI Overlay (Untuk Mode Browser Laptop) -->
   <div id="hud">
-    <b>Platform Belajar XR (3D Sketch)</b><br>
+    <b style="font-size:15px;">Da Edukesion XR</b>
+    <div style="font-size:11px; color:#38bdf8; margin-bottom:4px;">Platform Belajar XR (3D Sketch)</div>
     • <b>Laptop:</b> WASD Gerak | Tahan <b>Spasi</b> Gambar | Klik 3D Board<br>
     • <b>VR:</b> Analog Jalan | Tahan <b>Grip/Trigger</b> Gambar | <b>Trigger</b> Klik UI | <b>A/B</b> Hapus<br>
 
@@ -249,14 +250,15 @@
 
       <!-- Papan Utama Beranda & Panduan Kendali -->
       <a-box position="0 1.82 -3.2" width="3.6" height="2.36" depth="0.08" color="#0f172a">
-        <!-- Judul Utama Tebal & Besar -->
-        <a-plane position="0 0.96 0.045" width="3.36" height="0.24"
-                 bold-title-banner="text: Platform Belajar XR (3D Sketch); color: #f8fafc; bg: #0f172a; fontSize: 64"></a-plane>
-        <a-plane position="0 0.82 0.045" width="3.32" height="0.008" color="#38bdf8"></a-plane>
+        <!-- Judul Utama Tebal & Besar + Subjudul -->
+        <a-plane position="0 1.01 0.045" width="3.36" height="0.20"
+                 bold-title-banner="text: Da Edukesion XR; color: #f8fafc; bg: #0f172a; fontSize: 74; height: 120"></a-plane>
+        <a-text value="Platform Belajar XR (3D Sketch)" position="0 0.86 0.05" align="center" anchor="center" width="2.2" color="#38bdf8"></a-text>
+        <a-plane position="0 0.77 0.045" width="3.32" height="0.008" color="#38bdf8"></a-plane>
 
         <!-- Deskripsi Formal -->
         <a-text value="\nGambarkan vektor, kurva, atau sketsa geometri tiga dimensi menggunakan stylus virtual di depan papan.\n\n\nIkuti panduan kendali resmi di bawah ini untuk navigasi dan menggambar:"
-                position="0 0.57 0.05" align="center" anchor="center" width="3.3" wrap-count="78" color="#e2e8f0"></a-text>
+                position="0 0.54 0.05" align="center" anchor="center" width="3.3" wrap-count="78" color="#e2e8f0"></a-text>
 
         <!-- Kartu 1: Laptop Movement (WASD) -->
         <a-entity position="-1.245 -0.22 0.045">
@@ -1449,7 +1451,7 @@
   <script src="modul/data/mtk.js"></script>
   <script src="modul/data/fisika.js"></script>
   <script src="modul/data/kimia.js"></script>
-  <script src="modul/ai-tutor.js?v=1"></script>
+  <script src="modul/ai-tutor.js?v=2"></script>
   <script src="modul/lingkungan-kelas.js?v=7"></script>
   <script src="modul/modul-belajar.js?v=7"></script>
   <script src="modul/grafik-3d.js?v=10"></script>
