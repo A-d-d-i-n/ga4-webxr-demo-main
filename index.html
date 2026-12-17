@@ -28,9 +28,15 @@
     #ai-subtitle { max-height: 92px; overflow-y: auto; line-height: 1.35; }
     .graph-presets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
     .graph-presets button { margin-top: 0 !important; padding: 3px 7px !important; font-size: 11px !important; background: #1e3a8a !important; color: #e2e8f0 !important; }
-    .hud-tabs { display: flex; gap: 6px; margin: 8px 0 6px; border-top: 1px solid #334155; padding-top: 8px; }
-    .hud-tab { flex: 1; margin-top: 0 !important; padding: 6px 6px !important; font-size: 12px; background: #1e293b !important; color: #cbd5e1 !important; border: 1px solid #334155 !important; }
+    .hud-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 6px; border-top: 1px solid #334155; padding-top: 8px; }
+    .hud-tab { flex: 1 1 46%; margin-top: 0 !important; padding: 5px 6px !important; font-size: 11.5px; background: #1e293b !important; color: #cbd5e1 !important; border: 1px solid #334155 !important; }
     .hud-tab.active { background: #0284c7 !important; color: #ffffff !important; border-color: #38bdf8 !important; }
+    .build-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; align-items: center; }
+    .build-btn { margin-top: 0 !important; padding: 4px 7px !important; font-size: 11px !important; background: #1e293b !important; color: #e2e8f0 !important; border: 1px solid #475569 !important; }
+    .build-btn.active { background: #0284c7 !important; color: #ffffff !important; border-color: #38bdf8 !important; }
+    .build-btn[data-mode="hapus"].active { background: #dc2626 !important; border-color: #f87171 !important; }
+    .build-color-btn { width: 19px; height: 19px; padding: 0 !important; margin-top: 0 !important; border-radius: 50% !important; border: 2px solid transparent !important; }
+    .build-color-btn.active { border-color: #ffffff !important; box-shadow: 0 0 0 2px #38bdf8; transform: scale(1.1); }
     .hud-panel { display: none; }
     .hud-panel.active { display: block; }
     .ink-row { display: flex; align-items: center; gap: 4px; }
@@ -94,6 +100,7 @@
       <button id="hud-tab-btn-beranda" class="hud-tab active" onclick="switchMainTab('beranda')">🏠 Beranda</button>
       <button id="hud-tab-btn-modul" class="hud-tab" onclick="switchMainTab('modul')">📚 Modul &amp; Kuis</button>
       <button id="hud-tab-btn-grafik" class="hud-tab" onclick="switchMainTab('grafik')">📈 Grafik 2D/3D</button>
+      <button id="hud-tab-btn-bangun" class="hud-tab" onclick="switchMainTab('bangun')">🏗️ Bangunan 3D</button>
     </div>
 
     <div id="hud-panel-beranda" class="hud-panel active">
@@ -146,6 +153,41 @@
         </div>
         <div id="graph-status" style="margin-top:6px; font-size:12px; color:#34d399;">3D Surface: y = sin(x) * cos(z)</div>
       </div>
+    </div>
+
+    <!-- PANEL TAB 4: BANGUNAN 3D -->
+    <div id="hud-panel-bangun" class="hud-panel">
+      <div style="font-size:12px; color:#cbd5e1; margin-bottom:4px;">Klik lantai/blok untuk pasang. <b>Shift+Klik</b> atau mode Hapus untuk hapus.</div>
+      <div class="build-row">
+        <button class="build-btn build-mode-btn active" data-mode="pas" onclick="Bangunan3D.setMode('pas')">+ Pasang</button>
+        <button class="build-btn build-mode-btn" data-mode="hapus" onclick="Bangunan3D.setMode('hapus')">Hapus</button>
+        <button class="build-btn" onclick="Bangunan3D.undo()" style="background:#334155 !important;">Undo</button>
+        <button class="build-btn" onclick="Bangunan3D.clear()" style="background:#991b1b !important;">Kosongkan</button>
+      </div>
+      <div class="build-row">
+        <button class="build-btn build-shape-btn active" data-shape="kubus" onclick="Bangunan3D.setShape('kubus')">Kubus</button>
+        <button class="build-btn build-shape-btn" data-shape="pilar" onclick="Bangunan3D.setShape('pilar')">Pilar</button>
+        <button class="build-btn build-shape-btn" data-shape="atap" onclick="Bangunan3D.setShape('atap')">Atap</button>
+        <button class="build-btn build-shape-btn" data-shape="pelat" onclick="Bangunan3D.setShape('pelat')">Pelat</button>
+        <button class="build-btn build-shape-btn" data-shape="kaca" onclick="Bangunan3D.setShape('kaca')">Kaca</button>
+        <button class="build-btn build-shape-btn" data-shape="kubah" onclick="Bangunan3D.setShape('kubah')">Kubah</button>
+      </div>
+      <div class="build-row" style="margin-top:6px;">
+        <span style="font-size:11px; color:#94a3b8;">Warna:</span>
+        <button class="build-color-btn active" data-color="#e2e8f0" onclick="Bangunan3D.setColor('#e2e8f0')" style="background:#e2e8f0;" title="Putih Beton"></button>
+        <button class="build-color-btn" data-color="#f59e0b" onclick="Bangunan3D.setColor('#f59e0b')" style="background:#f59e0b;" title="Kuning Terakota"></button>
+        <button class="build-color-btn" data-color="#ef4444" onclick="Bangunan3D.setColor('#ef4444')" style="background:#ef4444;" title="Merah Bata"></button>
+        <button class="build-color-btn" data-color="#38bdf8" onclick="Bangunan3D.setColor('#38bdf8')" style="background:#38bdf8;" title="Biru Kaca"></button>
+        <button class="build-color-btn" data-color="#22c55e" onclick="Bangunan3D.setColor('#22c55e')" style="background:#22c55e;" title="Hijau Taman"></button>
+        <button class="build-color-btn" data-color="#a855f7" onclick="Bangunan3D.setColor('#a855f7')" style="background:#a855f7;" title="Ungu Aksen"></button>
+      </div>
+      <div class="build-row" style="margin-top:6px;">
+        <span style="font-size:11px; color:#94a3b8;">Contoh:</span>
+        <button class="build-btn" onclick="Bangunan3D.loadPreset('rumah')" style="background:#1e3a8a !important;">Rumah</button>
+        <button class="build-btn" onclick="Bangunan3D.loadPreset('pendopo')" style="background:#1e3a8a !important;">Pendopo</button>
+        <button class="build-btn" onclick="Bangunan3D.loadPreset('menara')" style="background:#1e3a8a !important;">Menara</button>
+      </div>
+      <div id="build-hud-stats" style="margin-top:6px; font-size:11.5px; color:#34d399;">Blok: 0 | Tinggi: 0 m | Vol: 0 m3</div>
     </div>
 
     <div style="margin-top:8px; border-top:1px solid #334155; padding-top:6px;">
@@ -207,22 +249,26 @@
     <!-- Lingkungan Ruang Kelas & Lab STEM XR -->
     <a-entity id="vr-classroom"></a-entity>
 
-    <!-- Navigasi Tab 3D (Beranda | Modul & Kuis | Grafik 2D/3D) -->
+    <!-- Navigasi Tab 3D (Beranda | Modul & Kuis | Grafik 2D/3D | Bangunan 3D) -->
     <a-entity id="vr-nav-bar" position="0 3.25 -2.25">
-      <a-plane position="0 0 -0.02" width="3.35" height="0.34" color="#020617"></a-plane>
-      <a-plane id="vr-nav-beranda" class="clickable" position="-1.06 0 0" width="0.98" height="0.24" color="#0284c7"
+      <a-plane position="0 0 -0.02" width="4.45" height="0.34" color="#020617"></a-plane>
+      <a-plane id="vr-nav-beranda" class="clickable" position="-1.59 0 0" width="0.98" height="0.24" color="#0284c7"
                onclick="switchMainTab('beranda')">
         <a-text value="Beranda" align="center" position="0 0 0.02" width="1.5" color="#ffffff"></a-text>
       </a-plane>
-      <a-plane id="vr-nav-modul" class="clickable" position="0 0 0" width="1.02" height="0.24" color="#1e293b"
+      <a-plane id="vr-nav-modul" class="clickable" position="-0.53 0 0" width="1.02" height="0.24" color="#1e293b"
                onclick="switchMainTab('modul')">
         <a-text value="Modul &amp; Kuis" align="center" position="0 0 0.02" width="1.5" color="#ffffff"></a-text>
       </a-plane>
-      <a-plane id="vr-nav-grafik" class="clickable" position="1.06 0 0" width="0.98" height="0.24" color="#1e293b"
+      <a-plane id="vr-nav-grafik" class="clickable" position="0.53 0 0" width="0.98" height="0.24" color="#1e293b"
                onclick="switchMainTab('grafik')">
         <a-text value="Grafik 2D/3D" align="center" position="0 0 0.02" width="1.5" color="#ffffff"></a-text>
       </a-plane>
-      <a-plane id="vr-exit-vr-btn" position="2.18 0 0" width="0.84" height="0.24" color="#dc2626" visible="false"
+      <a-plane id="vr-nav-bangun" class="clickable" position="1.59 0 0" width="1.02" height="0.24" color="#1e293b"
+               onclick="switchMainTab('bangun')">
+        <a-text value="Bangunan 3D" align="center" position="0 0 0.02" width="1.5" color="#ffffff"></a-text>
+      </a-plane>
+      <a-plane id="vr-exit-vr-btn" position="2.70 0 0" width="0.84" height="0.24" color="#dc2626" visible="false"
                onclick="exitFullscreenOrVR()">
         <a-text value="Keluar VR" align="center" position="0 0 0.02" width="1.45" color="#ffffff"></a-text>
       </a-plane>
@@ -377,6 +423,12 @@
     <a-entity id="tab-scene-grafik" visible="false">
       <!-- Stasiun Grafik & Kalkulator 2D/3D: dibangun oleh modul/grafik-3d.js -->
       <a-entity id="vr-graph-station" position="0 1.54 -2.95" rotation="0 0 0"></a-entity>
+    </a-entity>
+
+    <!-- TAB 4: BANGUNAN 3D (VOXEL CAD) -->
+    <a-entity id="tab-scene-bangun" visible="false">
+      <!-- Stasiun Konstruksi Bangunan 3D: dibangun oleh modul/bangunan-3d.js -->
+      <a-entity id="vr-build-station" position="0 0 0"></a-entity>
     </a-entity>
 
     <!-- Wadah Garis 3D Sketch -->
@@ -1156,7 +1208,7 @@
     })();
 
     function switchMainTab(tab) {
-      if (!['beranda', 'modul', 'grafik'].includes(tab)) return;
+      if (!['beranda', 'modul', 'grafik', 'bangun'].includes(tab)) return;
       if (tab === activeMainTab) return;
       activeMainTab = tab;
       dismissStartupPopup();
@@ -1167,7 +1219,8 @@
       const sceneMap = {
         beranda: document.getElementById('tab-scene-beranda'),
         modul: document.getElementById('tab-scene-modul'),
-        grafik: document.getElementById('tab-scene-grafik')
+        grafik: document.getElementById('tab-scene-grafik'),
+        bangun: document.getElementById('tab-scene-bangun')
       };
       Object.keys(sceneMap).forEach((k) => {
         if (sceneMap[k]) sceneMap[k].setAttribute('visible', k === tab);
@@ -1186,8 +1239,11 @@
       if (window.Grafik3D && typeof Grafik3D.setVRActive === 'function') {
         Grafik3D.setVRActive(tab === 'grafik');
       }
+      if (window.Bangunan3D && typeof Bangunan3D.setVRActive === 'function') {
+        Bangunan3D.setVRActive(tab === 'bangun');
+      }
 
-      ['beranda', 'modul', 'grafik'].forEach((k) => {
+      ['beranda', 'modul', 'grafik', 'bangun'].forEach((k) => {
         const btn = document.getElementById('hud-tab-btn-' + k);
         const panel = document.getElementById('hud-panel-' + k);
         if (btn) btn.classList.toggle('active', k === tab);
@@ -1202,8 +1258,8 @@
         if (mb && mb.classList.contains('open')) ModulBelajar.tutup();
       }
 
-      const navColors = { beranda: '#0284c7', modul: '#7c3aed', grafik: '#0891b2' };
-      ['beranda', 'modul', 'grafik'].forEach((k) => {
+      const navColors = { beranda: '#0284c7', modul: '#7c3aed', grafik: '#0891b2', bangun: '#0d9488' };
+      ['beranda', 'modul', 'grafik', 'bangun'].forEach((k) => {
         const elNav = document.getElementById('vr-nav-' + k);
         if (elNav) elNav.setAttribute('color', k === tab ? navColors[k] : '#1e293b');
       });
@@ -1212,7 +1268,7 @@
       refreshSceneRaycasters();
     }
 
-    ['beranda', 'modul', 'grafik'].forEach((k) => {
+    ['beranda', 'modul', 'grafik', 'bangun'].forEach((k) => {
       const elNav = document.getElementById('vr-nav-' + k);
       if (!elNav) return;
       elNav.addEventListener('mouseenter', () => elNav.object3D.scale.set(1.04, 1.08, 1));
@@ -1455,5 +1511,6 @@
   <script src="modul/lingkungan-kelas.js?v=7"></script>
   <script src="modul/modul-belajar.js?v=7"></script>
   <script src="modul/grafik-3d.js?v=10"></script>
+  <script src="modul/bangunan-3d.js?v=1"></script>
 </body>
 </html>
