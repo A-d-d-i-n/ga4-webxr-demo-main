@@ -84,6 +84,67 @@
     }
     #exit-xr-btn.visible { display: flex; }
     #exit-xr-btn:hover { background: rgba(220, 38, 38, 0.92); border-color: #ffffff; }
+    /* Header HUD & Tombol Pengaturan */
+    .hud-header-row {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+    }
+    #hud-settings-btn {
+      margin-top: 0 !important; padding: 5px 9px !important; font-size: 11.5px !important;
+      background: #1e293b !important; color: #f8fafc !important;
+      border: 1px solid #475569 !important; border-radius: 7px !important;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    #hud-settings-btn:hover { background: #334155 !important; border-color: #38bdf8 !important; }
+    /* Dialog Pengaturan Sensitivitas (2D Overlay) */
+    #settings-dialog {
+      margin: auto; max-width: 380px; width: calc(100% - 32px); padding: 0;
+      border: 1px solid #38bdf8; border-radius: 14px; background: #0f172a; color: #f8fafc;
+      box-shadow: 0 20px 50px rgba(2, 6, 23, 0.8); font-family: sans-serif;
+    }
+    #settings-dialog::backdrop {
+      background: rgba(2, 6, 23, 0.6);
+      backdrop-filter: blur(3px);
+    }
+    .settings-dialog-inner { position: relative; padding: 18px 18px 16px; }
+    #settings-title { margin: 0 28px 12px 0; font-size: 16px; color: #38bdf8; }
+    .settings-group {
+      background: #1e293b; border: 1px solid #334155; border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 10px;
+    }
+    .settings-label-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: bold; color: #e2e8f0; margin-bottom: 6px;
+    }
+    .settings-value-badge {
+      font-size: 12px; font-weight: bold; color: #38bdf8;
+      background: #0f172a; padding: 2px 8px; border-radius: 6px; border: 1px solid #334155;
+    }
+    .settings-sublabel { font-size: 11px; color: #94a3b8; margin-bottom: 8px; }
+    .settings-slider {
+      width: 100%; accent-color: #38bdf8; cursor: pointer; margin: 2px 0 8px;
+    }
+    .settings-presets { display: flex; gap: 6px; }
+    .settings-preset-btn {
+      flex: 1; padding: 5px 6px; font-size: 11px; font-weight: bold;
+      border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #cbd5e1;
+      cursor: pointer;
+    }
+    .settings-preset-btn.active {
+      background: #0284c7; color: #ffffff; border-color: #38bdf8;
+    }
+    .settings-actions {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px;
+    }
+    .settings-reset-btn {
+      padding: 7px 12px; border-radius: 7px; border: 1px solid #475569;
+      background: #1e293b; color: #e2e8f0; font-size: 12px; font-weight: bold; cursor: pointer;
+    }
+    .settings-reset-btn:hover { background: #334155; }
+    .settings-done-btn {
+      padding: 7px 16px; border-radius: 7px; border: none;
+      background: #38bdf8; color: #0f172a; font-size: 12px; font-weight: bold; cursor: pointer;
+    }
+    .settings-done-btn:hover { background: #7dd3fc; }
   </style>
   <link rel="stylesheet" href="modul/modul-belajar.css">
 </head>
@@ -91,8 +152,13 @@
 
   <!-- UI Overlay (Untuk Mode Browser Laptop) -->
   <div id="hud">
-    <b style="font-size:15px;">Da Edukesion XR</b>
-    <div style="font-size:11px; color:#38bdf8; margin-bottom:4px;">Platform Belajar XR (3D Sketch)</div>
+    <div class="hud-header-row">
+      <div>
+        <b style="font-size:15px;">Da Edukesion XR</b>
+        <div style="font-size:11px; color:#38bdf8; margin-bottom:4px;">Platform Belajar XR (3D Sketch)</div>
+      </div>
+      <button id="hud-settings-btn" type="button" onclick="openSettingsDialog()" title="Atur Sensitivitas Gerak &amp; Kamera">⚙️ Pengaturan</button>
+    </div>
     • <b>Laptop:</b> WASD Gerak | Tahan <b>Spasi</b> Gambar | Klik 3D Board<br>
     • <b>VR:</b> Analog Jalan | Tahan <b>Grip/Trigger</b> Gambar | <b>Trigger</b> Klik UI | <b>A/B</b> Hapus<br>
 
@@ -234,6 +300,49 @@
     </div>
   </dialog>
 
+  <!-- Dialog Pengaturan Sensitivitas Gerak & Kamera (2D Overlay) -->
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-title">
+    <div class="settings-dialog-inner">
+      <button type="button" class="vr-dialog-close" aria-label="Tutup pengaturan" onclick="closeSettingsDialog()">✕</button>
+      <h2 id="settings-title">⚙️ Pengaturan Sensitivitas</h2>
+
+      <div class="settings-group">
+        <div class="settings-label-row">
+          <span>Kecepatan Gerak</span>
+          <span id="move-sens-val" class="settings-value-badge">100% (1.00x)</span>
+        </div>
+        <div class="settings-sublabel">Mengatur kecepatan jalan WASD (Laptop) &amp; Analog Joystick (VR).</div>
+        <input id="move-sens-slider" class="settings-slider" type="range" min="0.25" max="2.00" step="0.05" value="1.00"
+               oninput="setMoveSensitivity(parseFloat(this.value))">
+        <div class="settings-presets" id="move-sens-presets">
+          <button type="button" class="settings-preset-btn" data-val="0.5" onclick="setMoveSensitivity(0.5)">Pelan (0.5x)</button>
+          <button type="button" class="settings-preset-btn active" data-val="1" onclick="setMoveSensitivity(1.0)">Normal (1.0x)</button>
+          <button type="button" class="settings-preset-btn" data-val="1.5" onclick="setMoveSensitivity(1.5)">Cepat (1.5x)</button>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-label-row">
+          <span>Sensitivitas Kamera</span>
+          <span id="look-sens-val" class="settings-value-badge">100% (1.00x)</span>
+        </div>
+        <div class="settings-sublabel">Mengatur kecepatan putar pandangan Mouse / Layar Sentuh.</div>
+        <input id="look-sens-slider" class="settings-slider" type="range" min="0.25" max="2.00" step="0.05" value="1.00"
+               oninput="setLookSensitivity(parseFloat(this.value))">
+        <div class="settings-presets" id="look-sens-presets">
+          <button type="button" class="settings-preset-btn" data-val="0.5" onclick="setLookSensitivity(0.5)">Pelan (0.5x)</button>
+          <button type="button" class="settings-preset-btn active" data-val="1" onclick="setLookSensitivity(1.0)">Normal (1.0x)</button>
+          <button type="button" class="settings-preset-btn" data-val="1.5" onclick="setLookSensitivity(1.5)">Cepat (1.5x)</button>
+        </div>
+      </div>
+
+      <div class="settings-actions">
+        <button type="button" class="settings-reset-btn" onclick="resetSensitivitySettings()">↺ Reset Default</button>
+        <button type="button" class="settings-done-btn" onclick="closeSettingsDialog()">Selesai</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- SCENE WEBXR -->
   <a-scene background="color: #1e293b" cursor="rayOrigin: mouse" raycaster="objects: .clickable">
     <a-assets>
@@ -251,9 +360,9 @@
     <!-- Lingkungan Ruang Kelas & Lab STEM XR -->
     <a-entity id="vr-classroom"></a-entity>
 
-    <!-- Navigasi Tab 3D (Beranda | Modul & Kuis | Grafik 2D/3D | Bangunan 3D) -->
+    <!-- Navigasi Tab 3D (Beranda | Modul & Kuis | Grafik 2D/3D | Bangunan 3D | Pengaturan) -->
     <a-entity id="vr-nav-bar" position="0 3.25 -2.25">
-      <a-plane position="0 0 -0.02" width="4.45" height="0.34" color="#020617"></a-plane>
+      <a-plane position="0.48 0 -0.02" width="5.45" height="0.34" color="#020617"></a-plane>
       <a-plane id="vr-nav-beranda" class="clickable" position="-1.59 0 0" width="0.98" height="0.24" color="#0284c7"
                onclick="switchMainTab('beranda')">
         <a-text value="Beranda" align="center" position="0 0 0.02" width="1.5" color="#ffffff"></a-text>
@@ -270,9 +379,62 @@
                onclick="switchMainTab('bangun')">
         <a-text value="Bangunan 3D" align="center" position="0 0 0.02" width="1.5" color="#ffffff"></a-text>
       </a-plane>
-      <a-plane id="vr-exit-vr-btn" position="2.70 0 0" width="0.84" height="0.24" color="#dc2626" visible="false"
+      <a-plane id="vr-nav-settings" class="clickable" position="2.65 0 0" width="0.92" height="0.24" color="#334155"
+               onclick="toggleVRSettingsPanel()">
+        <a-text value="Pengaturan" align="center" position="0 0 0.02" width="1.45" color="#ffffff"></a-text>
+      </a-plane>
+      <a-plane id="vr-exit-vr-btn" position="3.62 0 0" width="0.84" height="0.24" color="#dc2626" visible="false"
                onclick="exitFullscreenOrVR()">
         <a-text value="Keluar VR" align="center" position="0 0 0.02" width="1.45" color="#ffffff"></a-text>
+      </a-plane>
+    </a-entity>
+
+    <!-- Panel Pengaturan Sensitivitas 3D (Dapat dibuka dari Tab mana saja di VR/Desktop) -->
+    <a-entity id="vr-settings-panel" position="0 1.68 -1.45" visible="false">
+      <a-box width="1.66" height="1.06" depth="0.05" color="#0f172a"></a-box>
+      <a-plane position="0 0.50 0.03" width="1.62" height="0.012" color="#38bdf8"></a-plane>
+      <a-text value="Pengaturan Sensitivitas" position="-0.73 0.40 0.035" width="1.7" color="#38bdf8" anchor="left"></a-text>
+      <a-plane id="vr-settings-close-btn" class="vr-settings-btn" position="0.71 0.40 0.035" width="0.12" height="0.12" color="#dc2626"
+               onclick="toggleVRSettingsPanel(false)">
+        <a-text value="X" align="center" anchor="center" position="0 0 0.01" width="1.25" color="#ffffff"></a-text>
+      </a-plane>
+
+      <!-- Kecepatan Gerak (WASD & Analog VR) -->
+      <a-text value="Kecepatan Gerak (WASD &amp; Analog VR)" position="-0.73 0.23 0.035" width="1.35" color="#e2e8f0" anchor="left"></a-text>
+      <a-plane class="vr-settings-btn" position="-0.58 0.09 0.035" width="0.22" height="0.13" color="#1e293b"
+               onclick="adjustMoveSensitivity(-0.15)">
+        <a-text value="-" align="center" anchor="center" position="0 0 0.01" width="1.8" color="#ffffff"></a-text>
+      </a-plane>
+      <a-text id="vr-move-sens-val" value="100% (1.00x)" position="-0.15 0.09 0.035" width="1.5" align="center" anchor="center" color="#38bdf8"></a-text>
+      <a-plane class="vr-settings-btn" position="0.28 0.09 0.035" width="0.22" height="0.13" color="#1e293b"
+               onclick="adjustMoveSensitivity(0.15)">
+        <a-text value="+" align="center" anchor="center" position="0 0 0.01" width="1.8" color="#ffffff"></a-text>
+      </a-plane>
+      <a-plane class="vr-settings-btn" position="0.59 0.09 0.035" width="0.28" height="0.13" color="#0284c7"
+               onclick="setMoveSensitivity(0.5)">
+        <a-text value="0.5x" align="center" anchor="center" position="0 0 0.01" width="1.2" color="#ffffff"></a-text>
+      </a-plane>
+
+      <!-- Sensitivitas Kamera (Mouse / Sentuh) -->
+      <a-text value="Sensitivitas Kamera (Mouse)" position="-0.73 -0.09 0.035" width="1.35" color="#e2e8f0" anchor="left"></a-text>
+      <a-plane class="vr-settings-btn" position="-0.58 -0.23 0.035" width="0.22" height="0.13" color="#1e293b"
+               onclick="adjustLookSensitivity(-0.15)">
+        <a-text value="-" align="center" anchor="center" position="0 0 0.01" width="1.8" color="#ffffff"></a-text>
+      </a-plane>
+      <a-text id="vr-look-sens-val" value="100% (1.00x)" position="-0.15 -0.23 0.035" width="1.5" align="center" anchor="center" color="#38bdf8"></a-text>
+      <a-plane class="vr-settings-btn" position="0.28 -0.23 0.035" width="0.22" height="0.13" color="#1e293b"
+               onclick="adjustLookSensitivity(0.15)">
+        <a-text value="+" align="center" anchor="center" position="0 0 0.01" width="1.8" color="#ffffff"></a-text>
+      </a-plane>
+      <a-plane class="vr-settings-btn" position="0.59 -0.23 0.035" width="0.28" height="0.13" color="#0284c7"
+               onclick="setLookSensitivity(0.5)">
+        <a-text value="0.5x" align="center" anchor="center" position="0 0 0.01" width="1.2" color="#ffffff"></a-text>
+      </a-plane>
+
+      <!-- Reset Default -->
+      <a-plane class="vr-settings-btn" position="0 -0.41 0.035" width="0.62" height="0.12" color="#334155"
+               onclick="resetSensitivitySettings()">
+        <a-text value="Reset Default (1.0x)" align="center" anchor="center" position="0 0 0.01" width="1.25" color="#f8fafc"></a-text>
       </a-plane>
     </a-entity>
 
@@ -890,6 +1052,8 @@
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
       const startDlg = document.getElementById('vr-start-dialog');
       if (startDlg && startDlg.open) return;
+      const settingsDlg = document.getElementById('settings-dialog');
+      if (settingsDlg && settingsDlg.open) return;
       if (e.code === 'Space' && isDrawingAllowed()) {
         e.preventDefault();
         desktopDraw = true;
@@ -1391,6 +1555,218 @@
       btn.addEventListener('mouseenter', () => btn.object3D.scale.set(1.04, 1.08, 1));
       btn.addEventListener('mouseleave', () => btn.object3D.scale.set(1, 1, 1));
     });
+
+    // Pengaturan Sensitivitas Gerak (WASD & Joystick VR) + Kamera (Mouse/Sentuh)
+    const SENS_STORAGE_KEY = 'da_edukasion_xr_sensitivity_v1';
+    const BASE_WASD_ACCEL = 65;
+    const BASE_THUMBSTICK_SPEED = 2.5;
+    const sensitivityState = { move: 1.0, look: 1.0 };
+    let vrSettingsOpen = false;
+
+    function clampSensitivity(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return 1.0;
+      return Math.round(Math.min(2.0, Math.max(0.25, n)) * 100) / 100;
+    }
+
+    function formatSensitivityLabel(val) {
+      return Math.round(val * 100) + '% (' + val.toFixed(2) + 'x)';
+    }
+
+    function saveSensitivitySettings() {
+      try {
+        localStorage.setItem(SENS_STORAGE_KEY, JSON.stringify(sensitivityState));
+      } catch (e) {}
+    }
+
+    function loadSensitivitySettings() {
+      try {
+        const raw = localStorage.getItem(SENS_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.move === 'number') sensitivityState.move = clampSensitivity(parsed.move);
+        if (parsed && typeof parsed.look === 'number') sensitivityState.look = clampSensitivity(parsed.look);
+      } catch (e) {}
+    }
+
+    function syncSensitivityUI() {
+      const moveLabel = formatSensitivityLabel(sensitivityState.move);
+      const lookLabel = formatSensitivityLabel(sensitivityState.look);
+
+      const moveSlider = document.getElementById('move-sens-slider');
+      const moveBadge = document.getElementById('move-sens-val');
+      if (moveSlider) moveSlider.value = sensitivityState.move.toFixed(2);
+      if (moveBadge) moveBadge.textContent = moveLabel;
+
+      const lookSlider = document.getElementById('look-sens-slider');
+      const lookBadge = document.getElementById('look-sens-val');
+      if (lookSlider) lookSlider.value = sensitivityState.look.toFixed(2);
+      if (lookBadge) lookBadge.textContent = lookLabel;
+
+      document.querySelectorAll('#move-sens-presets .settings-preset-btn').forEach((btn) => {
+        const v = parseFloat(btn.getAttribute('data-val'));
+        btn.classList.toggle('active', Math.abs(v - sensitivityState.move) < 0.03);
+      });
+      document.querySelectorAll('#look-sens-presets .settings-preset-btn').forEach((btn) => {
+        const v = parseFloat(btn.getAttribute('data-val'));
+        btn.classList.toggle('active', Math.abs(v - sensitivityState.look) < 0.03);
+      });
+
+      const vrMoveVal = document.getElementById('vr-move-sens-val');
+      if (vrMoveVal) vrMoveVal.setAttribute('value', moveLabel);
+      const vrLookVal = document.getElementById('vr-look-sens-val');
+      if (vrLookVal) vrLookVal.setAttribute('value', lookLabel);
+    }
+
+    function applySensitivitySettings() {
+      const cam = document.getElementById('cam');
+      if (cam) {
+        cam.setAttribute('wasd-controls', 'acceleration', BASE_WASD_ACCEL * sensitivityState.move);
+      }
+      ['left-hand', 'right-hand'].forEach((id) => {
+        const hand = document.getElementById(id);
+        if (hand) {
+          hand.setAttribute('thumbstick-locomotion', 'speed', BASE_THUMBSTICK_SPEED * sensitivityState.move);
+        }
+      });
+      syncSensitivityUI();
+    }
+
+    function setMoveSensitivity(val) {
+      sensitivityState.move = clampSensitivity(val);
+      applySensitivitySettings();
+      saveSensitivitySettings();
+    }
+
+    function setLookSensitivity(val) {
+      sensitivityState.look = clampSensitivity(val);
+      applySensitivitySettings();
+      saveSensitivitySettings();
+    }
+
+    function adjustMoveSensitivity(delta) {
+      setMoveSensitivity(sensitivityState.move + delta);
+      if (typeof playTone === 'function') playTone(560, 0.05);
+    }
+
+    function adjustLookSensitivity(delta) {
+      setLookSensitivity(sensitivityState.look + delta);
+      if (typeof playTone === 'function') playTone(560, 0.05);
+    }
+
+    function resetSensitivitySettings() {
+      sensitivityState.move = 1.0;
+      sensitivityState.look = 1.0;
+      applySensitivitySettings();
+      saveSensitivitySettings();
+      if (typeof playTone === 'function') playTone(640, 0.07);
+    }
+
+    function openSettingsDialog() {
+      dismissStartupPopup();
+      syncSensitivityUI();
+      const dlg = document.getElementById('settings-dialog');
+      if (!dlg) return;
+      if (typeof dlg.showModal === 'function') {
+        try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); }
+      } else {
+        dlg.setAttribute('open', '');
+      }
+    }
+
+    function closeSettingsDialog() {
+      const dlg = document.getElementById('settings-dialog');
+      if (!dlg) return;
+      if (dlg.open) {
+        try { dlg.close(); } catch (e) { dlg.removeAttribute('open'); }
+      } else {
+        dlg.removeAttribute('open');
+      }
+    }
+
+    function toggleVRSettingsPanel(forceOpen) {
+      dismissStartupPopup();
+      const next = typeof forceOpen === 'boolean' ? forceOpen : !vrSettingsOpen;
+      vrSettingsOpen = next;
+      const panel = document.getElementById('vr-settings-panel');
+      if (panel) panel.setAttribute('visible', vrSettingsOpen);
+      document.querySelectorAll('.vr-settings-btn').forEach((btn) => {
+        btn.classList.toggle('clickable', vrSettingsOpen);
+      });
+      const navBtn = document.getElementById('vr-nav-settings');
+      if (navBtn) navBtn.setAttribute('color', vrSettingsOpen ? '#0284c7' : '#334155');
+      syncSensitivityUI();
+      if (typeof playTone === 'function') playTone(vrSettingsOpen ? 620 : 480, 0.06);
+      refreshSceneRaycasters();
+    }
+
+    function installLookSensitivityHook() {
+      const cam = document.getElementById('cam');
+      if (!cam || !cam.components || !cam.components['look-controls']) return;
+      const lc = cam.components['look-controls'];
+      if (lc._sensHooked) return;
+      lc._sensHooked = true;
+
+      const wrapLookHandler = (fnName) => {
+        const orig = lc[fnName];
+        if (typeof orig !== 'function') return;
+        lc[fnName] = function (evt) {
+          if (!lc.yawObject || !lc.pitchObject) return orig.call(this, evt);
+          const prevYaw = lc.yawObject.rotation.y;
+          const prevPitch = lc.pitchObject.rotation.x;
+          const res = orig.call(this, evt);
+          if (sensitivityState.look !== 1.0) {
+            const dy = lc.yawObject.rotation.y - prevYaw;
+            const dx = lc.pitchObject.rotation.x - prevPitch;
+            lc.yawObject.rotation.y = prevYaw + dy * sensitivityState.look;
+            const nextPitch = prevPitch + dx * sensitivityState.look;
+            const halfPi = Math.PI / 2;
+            lc.pitchObject.rotation.x = Math.max(-halfPi, Math.min(halfPi, nextPitch));
+          }
+          return res;
+        };
+      };
+
+      wrapLookHandler('onMouseMove');
+      wrapLookHandler('onTouchMove');
+    }
+
+    (function initSensitivitySettings() {
+      loadSensitivitySettings();
+      const dlg = document.getElementById('settings-dialog');
+      if (dlg && !('closedBy' in HTMLDialogElement.prototype)) {
+        dlg.addEventListener('click', (event) => {
+          if (event.target !== dlg) return;
+          const rect = dlg.getBoundingClientRect();
+          const inside = (
+            rect.top <= event.clientY && event.clientY <= rect.top + rect.height &&
+            rect.left <= event.clientX && event.clientX <= rect.left + rect.width
+          );
+          if (!inside) closeSettingsDialog();
+        });
+      }
+
+      const navSettings = document.getElementById('vr-nav-settings');
+      if (navSettings) {
+        navSettings.addEventListener('mouseenter', () => navSettings.object3D.scale.set(1.04, 1.08, 1));
+        navSettings.addEventListener('mouseleave', () => navSettings.object3D.scale.set(1, 1, 1));
+      }
+      document.querySelectorAll('.vr-settings-btn').forEach((btn) => {
+        btn.addEventListener('mouseenter', () => btn.object3D.scale.set(1.06, 1.08, 1));
+        btn.addEventListener('mouseleave', () => btn.object3D.scale.set(1, 1, 1));
+      });
+
+      const onSceneReady = () => {
+        applySensitivitySettings();
+        installLookSensitivityHook();
+      };
+      if (mainScene) {
+        if (mainScene.hasLoaded) onSceneReady();
+        else mainScene.addEventListener('loaded', onSceneReady);
+        mainScene.addEventListener('enter-vr', closeSettingsDialog);
+      }
+      applySensitivitySettings();
+    })();
 
     // Fitur AI Chat (Offline Smart STEM Tutor + Voice Mic) & TTS
     const vrLogHistory = [];
